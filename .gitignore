@@ -43,3 +43,7 @@ storageState.json
 playwright/.auth/
 playwright-report/
 test-results/
+
+# Personal maps and reports exported by the editor
+mapdoctor.json
+mapdoctor.report.json

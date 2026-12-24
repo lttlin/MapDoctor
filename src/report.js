@@ -5,9 +5,9 @@ function point(cell, width) {
   return cell < 0 ? null : { x: cell % width, y: Math.floor(cell / width) }
 }
 
-export function summarize({ board, path, first, total, reachable, explored }) {
+export function summarize({ board, path, first, total, reachable, explored, chestLimit }) {
   const { width, tiles, start, exit } = board
-  const status = start < 0 || exit < 0 ? 'wait' : path.length ? 'pass' : 'fail'
+  const status = start < 0 || exit < 0 ? 'wait' : chestLimit ? 'limit' : path.length ? 'pass' : 'fail'
   let chests = 0, found = 0
   for (let i = 0; i < tiles.length; i++) {
     if (tiles[i] === 'T') {
@@ -24,9 +24,9 @@ export function summarize({ board, path, first, total, reachable, explored }) {
   }
 }
 
-export function describeIssue(problem, width) {
+export function describeIssue(problem, width, allChests = false) {
   const { code, cell, color, key, cells } = problem
-  const warning = code === 'island' || code === 'chest'
+  const warning = code === 'island' || (!allChests && code === 'chest')
   const colorName = color === undefined ? '' : t(colorNames[color])
   const fix = cells?.length === 1 ? 'islandFixOne' : code + 'Fix'
   const lockedKey = key === undefined ? undefined : point(key, width)
@@ -40,16 +40,25 @@ export function describeIssue(problem, width) {
 }
 
 // Keep stable codes alongside localized prose. Never include file paths or the level name.
+export function statusLabel(result, status) {
+  if (status === 'limit') return t('limit', result.chestLimit)
+  if (result.allChests && status !== 'wait') return t(status === 'pass' ? 'passAll' : 'failAll')
+  return t(status)
+}
+
 export function diagnosticReport(result) {
   const { status, ...metrics } = summarize(result)
   return {
     schema: 'MapDoctor/1', language,
-    status: { wait: 'incomplete', pass: 'solvable', fail: 'unsolvable' }[status],
-    label: t(status), metrics,
-    issues: result.problems.map(problem => describeIssue(problem, metrics.width)),
-    route: result.path.map(({ cell, keys }) => ({
+    status: { wait: 'incomplete', pass: 'solvable', fail: 'unsolvable', limit: 'limited' }[status],
+    label: statusLabel(result, status), metrics,
+    ...(result.allChests && { objective: 'all-chests', exitSteps: result.exitSteps,
+      chestLimit: result.chestLimit, collectionStates: result.collectionStates ?? 0 }),
+    issues: result.problems.map(problem => describeIssue(problem, metrics.width, result.allChests)),
+    route: result.path.map(({ cell, keys }, i) => ({
       ...point(cell, metrics.width),
       keys: [...KEYS].filter((_, i) => keys & (1 << i)),
+      ...(result.pickedAt?.get(cell) === i && { chest: true }),
     })),
   }
 }

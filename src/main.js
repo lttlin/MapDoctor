@@ -2,7 +2,7 @@ import ruins from '../examples/ruins.json'
 import gallery from '../examples/gallery.json'
 import vault from '../examples/vault.json'
 import { KEYS, DOORS, FILE_LIMIT, parseLevel, serializeLevel, blankLevel, paint, stroke } from './level.js'
-import { summarize, describeIssue, diagnosticReport, importFailure } from './report.js'
+import { summarize, describeIssue, diagnosticReport, importFailure, statusLabel } from './report.js'
 import { analyze, move } from './solver.js'
 import { t, colorNames, language, languages, detectLanguage, setLanguage } from './messages.js'
 import { colors, object, terrain } from './pixels.js'
@@ -119,14 +119,14 @@ function report() {
   const percent = first ? Math.min(reachable === total ? 100 : 99, Math.round(100 * reachable / total)) : '—'
   $('summary').className = status
   $('summary').innerHTML = `
-    <div class="status"><span>${icon(path.length ? 'check' : 'close', 18)}</span>${t(status)}</div>
+    <div class="status"><span>${icon(status === 'limit' ? 'warning' : path.length ? 'check' : 'close', 18)}</span>${statusLabel(result, status)}</div>
     <div class="metrics">
       <div>${t('route')}<strong>${path.length ? path.length-1 : '—'} <small>${stepLabel(path.length-1)}</small></strong></div>
       <div>${t('coverage')}<strong>${percent}<small>%</small></strong></div>
     </div>`
   $('count').textContent = problems.length
   $('issues').innerHTML = problems.map((p, i) => {
-    const { severity, message: name, suggestion: detail } = describeIssue(p, board.width)
+    const { severity, message: name, suggestion: detail } = describeIssue(p, board.width, result.allChests)
     const warning = severity === 'warning'
     return `<button class="issue ${warning ? 'warn' : 'bad'}" data-issue="${i}" aria-pressed="${selected === i}">
       ${icon(warning ? 'warning' : 'error', 17)}
@@ -138,6 +138,7 @@ function report() {
     ['ruler', 'size', board.width+' × '+doc.level.rows.length],
     ['grid', 'cells', (first ? reachable : '—')+' / '+total],
     ['box', 'loot', (reachableChests ?? '—')+' / '+chests],
+    ...(result.allChests ? [['route', 'exitOnly', result.exitSteps ?? '—']] : []),
     ['compass', 'states', exploredStates ?? '—'],
   ].map(([image, label, value]) => `<div>${icon(image,16)}${t(label)}<strong>${value}</strong></div>`).join('')
 }
@@ -150,11 +151,15 @@ function draw() {
     const data = layer === 'heat' ? t('times') + ' ' + visits[hover] : reach
     html = cellLabel(hover) + ' · ' + tileLabel(board.tiles[hover]) + (board.tiles[hover] === '#' ? '' : ' · ' + data)
   } else if (play) {
-    html = t('T') + ' × ' + play.chests.size
+    html = t('T') + ' × ' + play.chests.size + (result.allChests ? ' / ' + result.chestCount : '')
   } else if (!first) html = t('notTested')
   else if (layer === 'reach') html = `<i class="can"></i>${t('can')}<i class="cannot"></i>${t('cannot')}`
   else if (!path.length) html = t('noPath')
   else if (layer === 'heat') html = `${t('times')}<i class="one"></i>1<i class="two"></i>2<i class="more"></i>3+`
+  else if (result.allChests) {
+    const count = [...result.pickedAt.values()].filter(i => i <= step).length
+    html = `<i class="line"></i>${t('T')} × ${count} / ${result.chestCount}`
+  }
   else html = `<i class="line"></i>${t('pathLine')}` + (result.problems.some(p => p.code !== 'island') ? `<i class="pin">!</i>${t('risk')}` : '')
   $('legend').innerHTML = html
 }
@@ -162,7 +167,7 @@ function refresh(resetZoom = false) {
   pause()
   step = 0
   selected = hover = -1
-  result = analyze(doc.level)
+  result = analyze(doc.level, { allChests: $('all-chests').checked })
   view.setBoard(result.board, resetZoom)
   $('levelName').textContent = mapTitle()
   $('board').setAttribute('aria-label', mapTitle())
@@ -258,6 +263,10 @@ function walk(dir) {
     if (idx >= 0 && x >= 0 && x < result.board.width) notify(t('need', t(colorNames[idx])))
     return
   }
+  if (next.cell === result.board.exit && result.allChests && play.chests.size < result.chestCount) {
+    notify(t('needChests', result.chestCount - play.chests.size))
+    return
+  }
   if (tile === 'T') play.chests.add(next.cell)
   Object.assign(play, next)
   play.steps++
@@ -279,8 +288,16 @@ function brush(cell) {
   const { tile } = drag
   const cells = drag.cell < 0 || 'SE'.includes(tile) ? [cell] : stroke(drag.cell, cell, result.board.width)
   drag.cell = cell
+  const before = drag.level
   for (const i of cells) drag.level = paint(drag.level, i, tile)
+  if (drag.level === before) return draw()
   result = analyze(drag.level)
+  // Recompute the more expensive collection route once, on pointer release.
+  if ($('all-chests').checked) {
+    result.path = []
+    result.visits.fill(0)
+    $('export-report').disabled = true
+  }
   view.setBoard(result.board)
   draw()
 }
@@ -288,6 +305,7 @@ function endStroke(event) {
   if (!drag || drag.id !== event.pointerId) return
   const { level } = drag
   drag = null
+  $('export-report').disabled = false
   if (level !== doc.level) commit({ ...doc, level })
   else draw()
 }
@@ -452,6 +470,7 @@ $('issues').onclick = event => {
   for (const el of all('[data-issue]')) el.setAttribute('aria-pressed', Number(el.dataset.issue) === selected)
 }
 $('reset').onclick = () => commit({ ...doc, level: doc.original }, true)
+$('all-chests').onchange = () => refresh()
 $('undo').onclick = () => travel(history, future)
 $('redo').onclick = () => travel(future, history)
 $('grid').onclick = () => { view.toggleGrid(); draw() }

@@ -108,22 +108,68 @@ test('maximum supported map fits the state bound', () => {
   verifyReplay(r)
 })
 
+test('full collection takes a detour and treats the exit as terminal', () => {
+  const all = level => analyze(level, { allChests: true })
+  const ruins = example('ruins')
+  const blocked = all(ruins)
+  assert.equal(blocked.exitSteps, 40)
+  assert.equal(blocked.path.length, 0)
+  assert.equal(blocked.visits.some(Boolean), false)
+  const fixed = all(paint(ruins, 2*23+16, '.'))
+  assert.equal(fixed.path.length - 1, 68)
+  verifyReplay(fixed)
+  const gallery = all(example('gallery'))
+  assert.equal(gallery.exitSteps, 56)
+  assert.equal(gallery.path.length - 1, 72)
+  assert.deepEqual([...gallery.pickedAt.values()], [34,58])
+  assert.equal(gallery.path.at(-1).keys, 3)
+  verifyReplay(gallery)
+  assert.equal(all({rows:['SET']}).path.length, 0)
+  assert.equal(all({rows:['S.E']}).path.length, 3)
+  assert.equal(all({rows:['T.E']}).first, null)
+  assert.equal(all({rows:['ST.']}).exitSteps, null)
+  const repeated = all({rows:['ST.E','#T##']})
+  verifyReplay(repeated)
+  assert.equal(repeated.visits[1], 2)
+  assert.equal(repeated.pickedAt.get(1), 1)
+  assert.equal(repeated.pickedAt.size, 2)
+})
+
+test('large collection searches report a limit without claiming the map is impossible', () => {
+  const rows = Array(64).fill('.'.repeat(64))
+  rows[0] = 'SE' + '.'.repeat(62)
+  rows[1] = 'T'.repeat(7) + '.'.repeat(57)
+  const limited = analyze({rows}, {allChests:true})
+  assert.equal(limited.chestLimit, 6)
+  assert.equal(limited.exitSteps, 1)
+  assert.equal(limited.path.length, 0)
+  assert.deepEqual(limited.problems, [])
+  // No larger search is needed if the shortest exit route already collects all.
+  const direct = analyze({rows:['S' + 'T'.repeat(60) + 'E']}, {allChests:true})
+  assert.equal(direct.path.length, 62)
+  assert.equal(direct.pickedAt.size, 60)
+  verifyReplay(direct)
+})
+
 // Independent, deliberately simple frontier enumeration using string inventories.
-function reference(rows) {
+function reference(rows, allChests = false) {
   const reachable = new Set(), states = new Set()
-  let queue = [[0,0,'']], steps = 0, goal = Infinity
+  const needed = rows.join('').split('T').length - 1
+  let queue = [[0,0,'',[]]], steps = 0, goal = Infinity
   while (queue.length) {
     const next = []
-    for (const [x,y,inventory] of queue) {
+    for (const [x,y,inventory,found] of queue) {
       const tile = rows[y]?.[x]
       if (!tile || tile === '#' || ('ABC'.includes(tile) && !inventory.includes(tile.toLowerCase()))) continue
       const bag = [...new Set(inventory + ('abc'.includes(tile) ? tile : ''))].sort().join('')
-      const key = [x,y,bag].join(',')
+      const loot = allChests && tile === 'T' ? [...new Set([...found, x + y*rows[0].length])].sort() : found
+      const key = [x,y,bag,...loot].join(',')
       if (states.has(key)) continue
       states.add(key)
       reachable.add(x+y*rows[0].length)
-      if (tile === 'E') goal = Math.min(goal, steps)
-      else next.push([x-1,y,bag],[x+1,y,bag],[x,y-1,bag],[x,y+1,bag])
+      if (tile === 'E') {
+        if (!allChests || loot.length === needed) goal = Math.min(goal, steps)
+      } else next.push([x-1,y,bag,loot],[x+1,y,bag,loot],[x,y-1,bag,loot],[x,y+1,bag,loot])
     }
     queue = next
     steps++
@@ -146,5 +192,12 @@ test('300 deterministic maps match an independent inventory search cell by cell'
     assert.equal(result.path.length-1,expected.goal,tiles)
     for (let j = 0; j < 20; j++) assert.equal(result.first[j] >= 0, expected.reachable.has(j), tiles)
     if (result.path.length) verifyReplay(result)
+    const full = analyze({rows}, {allChests:true})
+    assert.equal(full.path.length - 1, reference(rows, true).goal, tiles)
+    assert.deepEqual(full.first, result.first)
+    if (full.path.length) {
+      verifyReplay(full)
+      assert.equal(full.pickedAt.size, full.chestCount)
+    }
   }
 })

@@ -153,8 +153,15 @@ input[type=range]::-moz-range-thumb { border: 0; width: 13px; height: 13px; bord
 #live::before { content: ""; width: 6px; height: 6px; background: var(--mint); border-radius: 50%; box-shadow: 0 0 7px #52e4bd55; }
 #summary { --signal: var(--mint); border: 1px solid #295049; border-radius: 10px; background: #172c2d; padding: 16px; }
 #summary.fail, #summary.wait { --signal: var(--red); background: #30212b; border-color: #55313b; }
+#summary.limit { --signal: #ffd783; background: #30291e; border-color: #6e5632; }
+.objective {
+  display: flex; align-items: center; gap: 8px; min-height: 34px; margin-top: 7px;
+  font-size: 13px; color: var(--soft); cursor: pointer;
+}
+.objective input { flex-shrink: 0; width: 16px; height: 16px; margin: 0; accent-color: var(--mint); cursor: pointer; }
+.objective:has(input:checked) { color: var(--mint); }
 .status { color: var(--signal); display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 650; }
-.status span { background: var(--signal); color: var(--base); width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; }
+.status span { background: var(--signal); color: var(--base); width: 22px; height: 22px; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; }
 .status svg { stroke-width: 2.7; }
 .metrics { display: grid; grid-template-columns: 1fr 1fr; margin-top: 17px; color: var(--soft); font-size: 12px; }
 .metrics div+div { padding-left: 20px; border-left: 1px solid #ffffff20; }

@@ -29,14 +29,22 @@ export function move(board, { cell, keys }, dx, dy) {
   return { cell: next, keys: key < 0 ? keys : keys | (1 << key) }
 }
 
-function search(board, initialKeys = 0) {
+function search(board, initialKeys = 0, chests = []) {
   const n = board.tiles.length
-  const states = n * (1 << KEYS.length)
+  // The low bits are permanent keys. Optional higher bits track individual
+  // chests so revisiting a junction with different loot is a distinct state.
+  const keyMask = (1 << KEYS.length) - 1
+  const required = (1 << chests.length) - 1
+  const loot = new Uint16Array(n)
+  chests.forEach((cell, i) => { loot[cell] = 1 << (KEYS.length + i) })
+  const states = n * (1 << (KEYS.length + chests.length))
   const parent = new Int32Array(states).fill(-2)
   const queue = new Int32Array(states)
   const first = new Int32Array(n).fill(-1)
   let head = 0, tail = 0
   function enqueue({ cell, keys }, prev) {
+    keys |= loot[cell]
+    if (cell === board.exit && (keys >> KEYS.length) !== required) return
     const id = keys * n + cell
     if (parent[id] !== -2) return
     parent[id] = prev
@@ -44,8 +52,9 @@ function search(board, initialKeys = 0) {
     if (first[cell] === -1) first[cell] = id
   }
   enqueue({ cell: board.start, keys: initialKeys }, -1)
-  // Finish the queue even after the first exit state for full reachability.
+  // Only the ordinary search needs the full reachability map.
   while (head < tail) {
+    if (required && first[board.exit] >= 0) break
     const id = queue[head++]
     const current = { cell: id % n, keys: Math.floor(id / n) }
     for (const [dx, dy] of directions) {
@@ -56,7 +65,7 @@ function search(board, initialKeys = 0) {
   function pathTo(cell) {
     const path = []
     for (let id = first[cell]; id >= 0; id = parent[id]) {
-      path.push({ cell: id % n, keys: Math.floor(id / n) })
+      path.push({ cell: id % n, keys: Math.floor(id / n) & keyMask })
     }
     return path.reverse()
   }
@@ -84,7 +93,7 @@ function islands(board, first) {
   return groups
 }
 
-export function analyze(level) {
+function inspectLevel(level) {
   const board = boardOf(level)
   const { tiles, start, exit } = board
   const problems = []
@@ -138,4 +147,36 @@ export function analyze(level) {
     }
   }
   return { board, total, visits, explored, problems, first, path, reachable }
+}
+
+export function analyze(level, { allChests = false } = {}) {
+  const result = inspectLevel(level)
+  if (!allChests) return result
+  const { board, first } = result
+  const chests = []
+  for (let i = 0; i < board.tiles.length; i++) if (board.tiles[i] === 'T') chests.push(i)
+  result.allChests = true
+  result.chestCount = chests.length
+  result.exitSteps = result.path.length ? result.path.length - 1 : null
+  if (!result.path.length) return result
+  if (!chests.every(cell => result.visits[cell])) {
+    result.visits.fill(0)
+    result.path = []
+    if (chests.some(cell => first[cell] < 0)) return result
+    // Bound both Int32 arrays to 8 MiB each. A cap is not evidence of failure.
+    const limit = Math.min(12, Math.floor(Math.log2(2 ** 21 / board.tiles.length)) - KEYS.length)
+    if (chests.length > limit) {
+      result.chestLimit = limit
+      return result
+    }
+    const planned = search(board, 0, chests)
+    result.path = planned.pathTo(board.exit)
+    result.collectionStates = planned.explored
+    for (const { cell } of result.path) result.visits[cell]++
+  }
+  result.pickedAt = new Map()
+  for (const [step, { cell }] of result.path.entries()) {
+    if (board.tiles[cell] === 'T' && !result.pickedAt.has(cell)) result.pickedAt.set(cell, step)
+  }
+  return result
 }

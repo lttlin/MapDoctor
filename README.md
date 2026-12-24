@@ -30,8 +30,14 @@ Open the level menu next to the logo. All examples can be edited, played and res
 - **Edit** with tools 1–8. Drag to paint, right-click to erase. Floor also erases objects. Choose a color for keys and doors. Placing Spawn or Exit moves the existing one. With the board focused, use arrows and Enter to paint by keyboard.
 - **Inspect** by hovering over a tile or selecting an issue. The origin is the top left, with x increasing rightward and y downward. Use +/− to zoom, drag with Select to pan, click the percentage to fit, or press F for focus mode.
 - **Replay** with play/pause, step buttons, the timeline and 0.5×–4× speed. Reachability shades reachable cells green and inaccessible ones red. Heatmap counts visits along the selected shortest solution, including the start and exit. The highest color groups three or more visits.
-- **Playtest** with arrow keys, WASD or touch controls. Pick up keys by stepping on them. Doors require the matching color and never consume a key. Chests are optional. Entering the exit ends the run. Restart to try again or press Esc to leave.
+- **Playtest** with arrow keys, WASD or touch controls. Pick up keys by stepping on them. Doors require the matching color and never consume a key. Chests are optional by default. Entering the exit ends the run. Restart to try again or press Esc to leave.
 - **Save** with Export. The browser stores one current draft and its reset point locally when storage is available. Switching levels replaces that draft. Undo with Cmd/Ctrl+Z and redo with Cmd/Ctrl+Shift+Z. Up to 100 changes, including resets and level switches, can be undone in the current session. Export before clearing browser data or moving between devices.
+
+### Compare two goals
+
+Turn on **Collect every chest before exiting** below the report. In **Twin Key Gallery**, the default 56-step route becomes a 72-step route. Chests disappear on pickup during replay and return when you scrub backward. During a playtest you must collect all of them to enter the exit. Turn the option off to compare routes. The option lasts for this session and does not change the saved map.
+
+In **Mosslight Ruins**, the sealed chest blocks full collection even though the exit is reachable. Opening **(16, 2)** gives a 68-step collection route. The statistics still show the ordinary exit distance.
 
 ## Level files
 
@@ -66,8 +72,11 @@ The command line uses Node.js alone, with no dependency installation required.
 
 ~~~sh
 node scripts/check.js --lang en examples/gallery.json
+node scripts/check.js --all-chests examples/gallery.json
 node scripts/check.js --strict examples/*.json
 ~~~
+
+With `--all-chests`, `metrics.steps` is the length of the shortest full route. `exitSteps` preserves the ordinary distance and `objective` is `all-chests`. A first pickup is marked `chest: true` in the route. Inaccessible chests become errors. The browser and CLI export the same fields. If planning exceeds the state budget, the status is `limited`, `chestLimit` gives the supported count for that board and the CLI returns 2.
 
 One JSON object is printed per line in input order. English is the default. Use `--lang` with any of the six UI language codes. Issue codes and coordinates stay stable. Exit 0 means all levels are solvable. Exit 1 indicates an incomplete or unsolvable level. With `--strict`, any reported issue also returns 1, including an isolated chest. Exit 2 takes precedence for invalid arguments or unreadable or invalid input. The second example intentionally returns 1 because the sample set includes broken levels.
 
@@ -78,7 +87,8 @@ One JSON object is printed per line in input order. English is the default. Use 
 - Coverage counts distinct reachable non-wall tiles divided by all non-wall tiles. The displayed percentage is rounded with 100% reserved for complete coverage. A state count includes different inventories at the same location.
 - Unreachable tiles are grouped by four-way adjacency. Closed doors count as non-wall tiles. A single isolated object with a specific finding may have no separate area warning.
 - For each door color without a reachable key, a second search grants only that color at spawn. If a matching key becomes reachable, the report points to the first matching door on a witness path and gives the key coordinates. Missing and still-inaccessible keys are reported separately. A finding is evidence for that route and color. It does not identify every blocking door or a unique minimum repair.
-- Each search uses at most `width × height × 8` states (32,768 at the limit). There is one normal search and up to three diagnostic searches. This model assumes static tiles, permanent keys, a single player and one exit. It does not model consumables, toggles, enemies, timing, physics or engine-specific collision. Reachability is individual per tile. Heat is one route, independent of actual player analytics.
+- Each ordinary or diagnostic search uses at most `width × height × 8` states (32,768 at the limit). There is one normal search and up to three diagnostic searches. This model assumes static tiles, permanent keys, a single player and one exit. It does not model consumables, toggles, enemies, timing, physics or engine-specific collision. Reachability is individual per tile. Heat is one route, independent of actual player analytics.
+- Full collection first reuses a shortest route if it visits all chests, and immediately reports any unreachable chest. Otherwise, a second breadth-first search tracks which chests have already been opened. It reserves at most 2,097,152 states, allowing 6 to 12 chests depending on board area. The limit only applies to this extra search. A limited result leaves manual play and the ordinary route available.
 
 ## Languages and tests
 

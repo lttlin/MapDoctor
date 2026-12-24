@@ -64,6 +64,25 @@ test('a missing spawn leaves unknown metrics null and an isolated chest stays a 
   assert.equal(ok.issues[0].severity, 'warning')
 })
 
+test('full-collection reports distinguish missing chests, incomplete maps and planner limits', () => {
+  const report = (...rows) => diagnosticReport(analyze({rows}, {allChests: true}))
+  const closed = report('SE#T')
+  assert.equal(closed.status, 'unsolvable')
+  assert.equal(closed.exitSteps, 1)
+  assert.equal(closed.issues[0].severity,'error')
+  assert.equal(report('ST').status, 'incomplete')
+  const many = report('SE.............','TTTTTTTTTTTTTTT')
+  assert.equal(many.status, 'limited')
+  assert.equal(many.chestLimit, 12)
+  assert.equal(many.exitSteps, 1)
+  assert.deepEqual(many.route, [])
+  const valid = report('ST.E', '#T##')
+  assert.equal(valid.status, 'solvable')
+  assert.equal(valid.objective, 'all-chests')
+  assert.equal(valid.metrics.steps,5)
+  assert.deepEqual(valid.route.filter(item => item.chest).map(({x,y}) => [x,y]), [[1,0],[1,1]])
+})
+
 test('batch checks preserve file order, strict mode and errors without exposing paths', () => {
   const cli = (...args) => spawnSync(process.execPath, ['scripts/check.js', ...args], {
     cwd: new URL('../', import.meta.url), encoding: 'utf8',
@@ -72,6 +91,14 @@ test('batch checks preserve file order, strict mode and errors without exposing 
   assert.equal(cli('--strict', gallery).status, 0)
   assert.equal(cli(ruins).status, 0)
   assert.equal(cli('--strict', ruins).status, 1)
+  const collection = cli('--all-chests', '--lang', 'zh-Hans', gallery, ruins)
+  assert.equal(collection.status, 1)
+  const [complete, blocked] = collection.stdout.trim().split('\n').map(s => JSON.parse(s))
+  assert.equal(complete.metrics.steps, 72)
+  assert.equal(complete.exitSteps, 56)
+  assert.equal(complete.route.filter(r => r.chest).length, 2)
+  assert.equal(blocked.status,'unsolvable')
+  assert.equal(blocked.exitSteps, 40)
   assert.equal(cli(vault).status, 1)
   const batch = cli('--lang', 'zh-Hans', 'missing.json', 'README.md', gallery, vault)
   assert.equal(batch.status, 2)

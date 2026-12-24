@@ -151,7 +151,7 @@ export function draw({ result, layer, step, play, selected, hover }) {
     const [x,y] = point(i)
     const key = KEYS.indexOf(tile), door = DOORS.indexOf(tile)
     if (key >= 0 && (current.keys & (1 << key))) continue
-    if (tile === 'T' && play?.chests.has(i)) continue
+    if (tile === 'T' && (play ? play.chests.has(i) : result.pickedAt?.get(i) <= step)) continue
     if (key >= 0) glow(ctx,x,y,29, colors[key].a + '68')
     if (tile === 'E') glow(ctx,x,y,32, '#36f7af50')
     object(ctx, tile, x, y, UNIT, door >= 0 && (current.keys & (1 << door)))
