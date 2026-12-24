@@ -4,13 +4,33 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101318">
-  <link rel="icon" href="./mark.svg">
-  <title>MapDoctor</title>
-  <link rel="stylesheet" href="./src/style.css">
+  <link rel="icon" href="./assets/mark-CacSKG74.svg">
+  <title>MapDoctor — Tile map editor and solvability checker</title>
+<meta name="description" content="Find a key locked behind its own door, fix the level and replay the shortest path. Paint a dungeon or import a JSON map. Check which tiles, doors and chests a player can reach with the keys they actually have.">
+<link rel="canonical" href="https://lttlin.github.io/MapDoctor/">
+<link rel="help" href="https://lttlin.github.io/tools/mapdoctor/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="lttlin">
+<meta property="og:title" content="MapDoctor — Tile map editor and solvability checker">
+<meta property="og:description" content="Find a key locked behind its own door, fix the level and replay the shortest path. Paint a dungeon or import a JSON map. Check which tiles, doors and chests a player can reach with the keys they actually have.">
+<meta property="og:url" content="https://lttlin.github.io/MapDoctor/">
+<meta property="og:image" content="https://lttlin.github.io/share/MapDoctor.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MapDoctor · Tile map editor and solvability checker">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MapDoctor — Tile map editor and solvability checker">
+<meta name="twitter:description" content="Find a key locked behind its own door, fix the level and replay the shortest path. Paint a dungeon or import a JSON map. Check which tiles, doors and chests a player can reach with the keys they actually have.">
+<meta name="twitter:image" content="https://lttlin.github.io/share/MapDoctor.png">
+<meta name="twitter:image:alt" content="MapDoctor · Tile map editor and solvability checker">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MapDoctor","url":"https://lttlin.github.io/MapDoctor/","description":"Find a key locked behind its own door, fix the level and replay the shortest path. Paint a dungeon or import a JSON map. Check which tiles, doors and chests a player can reach with the keys they actually have.","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"DeveloperApplication","screenshot":"https://lttlin.github.io/share/MapDoctor.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/MapDoctor/blob/main/LICENSE","sameAs":"https://github.com/lttlin/MapDoctor","featureList":"Find a key locked behind its own door, fix the level and replay the shortest path.","mainEntityOfPage":"https://lttlin.github.io/tools/mapdoctor/"}</script>
+  <script type="module" crossorigin src="./assets/index-LF16Muvl.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-YE7_xsDT.css">
 </head>
 <body>
   <header>
-    <h1><img src="./mark.svg" alt="" width="32" height="32">MapDoctor</h1>
+    <h1><img src="data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3e%3cpath%20fill='%2345e5ba'%20d='M10%201h12v8h8v13h-8v8H10v-8H2V9h8z'/%3e%3cpath%20fill='%23101b26'%20d='M8%2012h16v8H8z'/%3e%3cpath%20fill='%23e3fff5'%20d='M11%2014h3v4h-3zm7%200h3v4h-3z'/%3e%3c/svg%3e" alt="" width="32" height="32">MapDoctor</h1>
     <div class="choice">
       <button id="levels" aria-expanded="false" aria-controls="examples" aria-labelledby="levelName levels" data-tip="examples">
         <i data-icon="folder"></i><span id="levelName"></span><i data-icon="down"></i>
@@ -139,6 +159,5 @@
     <div id="content"></div>
   </dialog>
   <input type="file" accept=".json,application/json" id="file" hidden>
-  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
