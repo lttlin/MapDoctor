@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101318">
+  <link rel="icon" href="./mark.svg">
+  <title>MapDoctor</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <header>
+    <h1><img src="./mark.svg" alt="" width="32" height="32">MapDoctor</h1>
+    <div class="choice">
+      <button id="levels" aria-expanded="false" aria-controls="examples" data-tip="examples">
+        <i data-icon="folder"></i><span id="levelName"></span><i data-icon="down"></i>
+      </button>
+      <section id="examples" class="popup" hidden>
+        <h2 data-msg="examples"></h2>
+        <div id="exampleList"></div>
+        <button id="newLevel"><i data-icon="plus"></i><span data-msg="new"></span></button>
+      </section>
+    </div>
+    <div class="grow"></div>
+    <button id="import" data-tip="import"><i data-icon="upload"></i><span data-msg="import"></span></button>
+    <button id="export" data-tip="export"><i data-icon="download"></i><span data-msg="export"></span></button>
+    <div class="sep"></div>
+    <label class="language">
+      <i data-icon="globe"></i><span id="localeLabel"></span><i data-icon="down"></i>
+      <select id="locale" data-tip="locale"><option id="auto" value="auto"></option></select>
+    </label>
+    <button id="help" data-tip="help"><i data-icon="help"></i></button>
+    <button class="primary" id="play" data-tip="play"><i data-icon="game"></i><span data-msg="play"></span></button>
+  </header>
+
+  <main>
+    <aside id="palette">
+      <div class="palette-title"><h2 data-msg="tools"></h2></div>
+      <div id="tools"></div>
+      <section id="colors">
+        <h2 data-msg="pair"></h2>
+        <div id="swatches"></div>
+      </section>
+      <div class="grow"></div>
+      <button id="reset" data-tip="reset"><i data-icon="reset"></i><span data-msg="reset"></span></button>
+    </aside>
+
+    <section id="workspace">
+      <nav id="toolbar">
+        <div class="segmented" id="layers">
+          <button data-layer="route" aria-pressed="true"><i data-icon="route"></i><span data-msg="route"></span></button>
+          <button data-layer="reach" aria-pressed="false"><i data-icon="layers"></i><span data-msg="reach"></span></button>
+          <button data-layer="heat" aria-pressed="false"><i data-icon="heat"></i><span data-msg="heat"></span></button>
+        </div>
+        <div class="grow"></div>
+        <button id="undo" data-tip="undo"><i data-icon="undo"></i></button>
+        <button id="redo" data-tip="redo"><i data-icon="redo"></i></button>
+        <div class="sep"></div>
+        <button id="grid" data-tip="grid" aria-pressed="true"><i data-icon="grid"></i></button>
+        <button id="expand" data-tip="expand" aria-pressed="false"><i data-icon="expand"></i></button>
+      </nav>
+      <div id="stage">
+        <div id="scroll">
+          <div id="centering">
+            <div id="map">
+              <div id="xAxis"></div><div id="yAxis"></div>
+              <canvas id="board" tabindex="0" role="application" aria-describedby="boardHelp"></canvas>
+            </div>
+          </div>
+        </div>
+        <div id="boardHelp" class="sr" data-msg="boardHelp"></div>
+        <div id="hud" hidden>
+          <div id="playState" role="status"></div>
+          <button id="restart" data-tip="restart"><i data-icon="reset"></i></button>
+          <button id="quit" data-tip="quit"><i data-icon="close"></i></button>
+        </div>
+        <div id="notice" hidden role="status"></div>
+        <div class="meta">
+          <div id="legend"></div>
+          <div class="grow"></div>
+          <div class="zoom">
+            <button id="out" data-tip="out"><i data-icon="minus"></i></button>
+            <button id="fit" data-tip="fit">100%</button>
+            <button id="in" data-tip="in"><i data-icon="plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <section id="replay">
+        <button id="back" data-tip="back"><i data-icon="prev"></i></button>
+        <button id="animate" class="primary" data-tip="animate"><i data-icon="play"></i></button>
+        <button id="forward" data-tip="forward"><i data-icon="next"></i></button>
+        <input type="range" id="slider" min="0" max="0" value="0" data-tip="progress">
+        <output id="steps" for="slider"></output>
+        <select id="speed" data-tip="speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </section>
+      <section id="playControls" hidden>
+        <span data-msg="playHelp"></span>
+        <div class="dpad">
+          <button data-dir="ArrowLeft" data-tip="left"><i data-icon="left"></i></button>
+          <button data-dir="ArrowUp" data-tip="up"><i data-icon="up"></i></button>
+          <button data-dir="ArrowDown" data-tip="down"><i data-icon="down"></i></button>
+          <button data-dir="ArrowRight" data-tip="right"><i data-icon="right"></i></button>
+        </div>
+      </section>
+    </section>
+
+    <aside id="inspector">
+      <section class="report">
+        <div class="row">
+          <h2><i data-icon="activity"></i><span data-msg="report"></span></h2>
+          <span id="live" data-msg="live"></span>
+        </div>
+        <div id="summary" aria-live="polite"></div>
+      </section>
+      <section id="problems">
+        <h2><span data-msg="issues"></span><span id="count"></span></h2>
+        <div id="issues"></div>
+      </section>
+      <section id="stats">
+        <h2 data-msg="stats"></h2>
+        <div id="details"></div>
+      </section>
+    </aside>
+  </main>
+  <dialog id="dialog">
+    <div class="row"><h2 id="dialogTitle"></h2><button id="close" data-tip="close"><i data-icon="close"></i></button></div>
+    <div id="content"></div>
+  </dialog>
+  <input type="file" accept=".json,application/json" id="file" hidden>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

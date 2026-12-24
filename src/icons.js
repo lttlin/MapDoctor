@@ -1,0 +1,35 @@
+const paths = {
+  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20Z',
+  folder:'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1H6L3 19V6Zm0 13h16l3-9',
+  down:'m6 9 6 6 6-6', right:'m9 6 6 6-6 6', left:'m15 6-6 6 6 6', up:'m6 15 6-6 6 6',
+  plus:'M5 12h14M12 5v14', minus:'M5 12h14',
+  upload:'M4 14v5h16v-5M12 15V3m-5 5 5-5 5 5',
+  download:'M4 14v5h16v-5M12 3v12m-5-5 5 5 5-5',
+  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 5 2.2c-1 .8-2 1.1-2 2.5M12 17h.01',
+  game:'M8 5h8q4 0 5 5l1 6q.5 5-4 3l-3-3H9l-3 3q-4.5 2-4-3l1-6q1-5 5-5ZM6 10.5h4M8 8.5v4m7-.5h.1m2.4-3h.1',
+  reset:'M3 10a9 9 0 1 1 1.4 7M3 4v6h6',
+  route:'M8 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM22 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM8 17h10a2.5 2.5 0 1 0 0-5H6a2.5 2.5 0 0 1 0-5h10',
+  layers:'m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5',
+  heat:'M12 2c0 6-7 7-7 13a7 7 0 0 0 14 0c0-5-2-8-7-13Zm0 10c0 2-3 3-3 6a3 3 0 1 0 6 0c0-2-1-4-3-6Z',
+  undo:'M8 5 3 10l5 5M3 10h11q7 0 7 8', redo:'m16 5 5 5-5 5m5-5H10q-7 0-7 8',
+  grid:'M3 3h18v18H3zM9 3v18m6-18v18M3 9h18M3 15h18',
+  expand:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',
+  prev:'M5 5v14M19 5 9 12l10 7Z', next:'M19 5v14M5 5l10 7-10 7Z',
+  play:'M6 4q0-1.5 1.5-.6L20 11q1.5 1 0 2L7.5 20.6Q6 21.5 6 20Z',
+  pause:'M6 4h4v16H6ZM14 4h4v16h-4Z',
+  close:'M6 6l12 12M18 6 6 18', activity:'M2 12h5l3-9 4 18 3-9h5',
+  pointer:'m4 3 6 18 2.7-7.5L21 10Z',
+  check:'m5 12 4.5 4.5L19 7',
+  error:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM12 7v6m0 3h.01',
+  warning:'M10.5 4a1.7 1.7 0 0 1 3 0l8.1 14a1.7 1.7 0 0 1-1.5 2.5H3.9A1.7 1.7 0 0 1 2.4 18ZM12 9v5m0 3h.01',
+  focus:'M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4M3 15v4q0 2 2 2h4m6 0h4q2 0 2-2v-4M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z',
+  ruler:'M2 6h20v12H2ZM6 6v6m4-6v3m4-3v6m4-6v3',
+  compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0Zm-6-4-6 2-2 6 6-2Z',
+  box:'m3 7 9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5m-9 5v10M8 5l9 4.5',
+  key:'M16 2a6 6 0 1 1-2 11.7L11 17H8v3H4v-4l6.3-6.3A6 6 0 0 1 16 2Zm1 5h.01',
+  lock:'M5 10h14v11H5Zm3 0V7a4 4 0 0 1 8 0v3m-4 4v3',
+}
+export function icon(id, size = 18) {
+  const solid = id === 'play' || id === 'pause'
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${solid ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`
+}

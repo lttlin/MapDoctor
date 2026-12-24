@@ -1,0 +1,91 @@
+# MapDoctor
+
+[简体中文](README.zh-CN.md) · [MIT](LICENSE)
+
+MapDoctor is a local browser tool for testing 2D grid levels. Paint a dungeon, check whether the exit is reachable with the right keys, then replay a shortest solution or walk it yourself. The report links problems to tiles and suggests repairs. All three examples, sprites and interface icons are original.
+
+![MapDoctor showing a shortest route and two reachable-level warnings](docs/workspace.png)
+
+## Run locally
+
+Use Node.js 20.19+ on the 20.x line or 22.12+ and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [127.0.0.1:4314](http://127.0.0.1:4314). The server binds to loopback and stops if that port is busy. Run `npm run build` to create the static site in `dist/`. Stop the dev server before `npm run preview` on the same port. No account, server database, API key or external artwork is required.
+
+## Try a repair
+
+Open the level menu next to the logo. All examples can be edited, played and reset.
+
+| Example | What to try |
+| --- | --- |
+| [Mosslight Ruins](examples/ruins.json) | The 40-step solution skips a sealed room. Select the unreachable chest in the report. Change the wall at **(16, 2)** to Floor. Both findings disappear and coverage reaches 100%. |
+| [Twin Key Gallery](examples/gallery.json) | A clean 56-step solution. Collect gold first, then blue. Switch to Heatmap to see where the path doubles back. |
+| [Sealed Vault](examples/vault.json) | The gold door at **(10, 8)** blocks its own key at **(12, 9)**. Erase the key and put it at **(13, 2)**. Replay becomes available. |
+
+- **Edit** with tools 1–8. Drag to paint, right-click to erase. Floor also erases objects. Choose a color for keys and doors. Placing Spawn or Exit moves the existing one. With the board focused, use arrows and Enter to paint by keyboard.
+- **Inspect** by hovering over a tile or selecting an issue. The origin is the top left, with x increasing rightward and y downward. Use +/− to zoom, drag with Select to pan, click the percentage to fit, or press F for focus mode.
+- **Replay** with play/pause, step buttons, the timeline and 0.5×–4× speed. Reachability shades reachable cells green and inaccessible ones red. Heatmap counts visits along the selected shortest solution, including the start and exit. The highest color groups three or more visits.
+- **Playtest** with arrow keys, WASD or touch controls. Pick up keys by stepping on them. Doors require the matching color and never consume a key. Chests are optional. Entering the exit ends the run. Restart to try again or press Esc to leave.
+- **Save** with Export. The browser stores one current draft and its reset point locally when storage is available. Switching levels replaces that draft. Undo with Cmd/Ctrl+Z and redo with Cmd/Ctrl+Shift+Z. Up to 100 changes, including resets and level switches, can be undone in the current session. Export before clearing browser data or moving between devices.
+
+## Level files
+
+Import a JSON file up to 64 KiB or paste the JSON. The example below takes seven steps and requires a return trip to the junction.
+
+```json
+{
+  "name": "Detour",
+  "rows": [
+    "S.AT.E",
+    "#a####"
+  ]
+}
+```
+
+| Symbol | Meaning |
+| --- | --- |
+| `.` / `#` | Floor / solid wall |
+| `S` / `E` | Spawn / exit |
+| `T` | Optional chest |
+| `a` / `A` | Gold key / door |
+| `b` / `B` | Blue key / door |
+| `c` / `C` | Purple key / door |
+
+Use a name of 1–48 characters and 1–64 equal-length rows, each 1–64 cells wide. New maps in the editor start at 5×5 or larger to allow a perimeter. Each tile holds one symbol. Duplicate spawns or exits are rejected. Missing endpoints are allowed as drafts and reported. Unknown JSON fields are discarded. Export writes `name` and `rows` only.
+
+## What the checks prove
+
+[The solver](src/solver.js) uses breadth-first search over **(cell, key mask)**. A return to a junction with another key is a distinct state. All moves cost one and go right, down, left or up, in that tie-breaking order. The first exit state gives a minimum-step solution. The queue continues exploring other branches, with exit states terminal. Manual play shares the movement rules.
+
+- Coverage counts distinct reachable non-wall tiles divided by all non-wall tiles. The displayed percentage is rounded with 100% reserved for complete coverage. A state count includes different inventories at the same location.
+- Unreachable tiles are grouped by four-way adjacency. Closed doors count as non-wall tiles. A single isolated object with a specific finding may have no separate area warning.
+- For each door color without a reachable key, a second search grants only that color at spawn. If a matching key becomes reachable, the report points to the first matching door on a witness path and gives the key coordinates. Missing and still-inaccessible keys are reported separately. A finding is evidence for that route and color. It does not identify every blocking door or a unique minimum repair.
+- Each search uses at most `width × height × 8` states (32,768 at the limit). There is one normal search and up to three diagnostic searches. This model assumes static tiles, permanent keys, a single player and one exit. It does not model consumables, toggles, enemies, timing, physics or engine-specific collision. Reachability is individual per tile. Heat is one route, independent of actual player analytics.
+
+## Languages and tests
+
+The globe menu supports English, 简体中文, 繁體中文, 日本語, 한국어 and Español. Automatic selection follows the browser's ordered preferences. Chinese script tags take priority over regions, with TW, HK and MO using traditional characters by default. Unsupported lists and missing strings fall back to English. A manual choice persists independently of the map. Select Auto to follow the browser again. Translations live in [six JSON catalogs](src/locales/) and use `{0}` for substitutions.
+
+```sh
+npm test
+npm run build
+```
+
+The Node tests cover file validation, editing, translations, examples, replay, map limits and 300 deterministic maps checked against a separate search. For optional end-to-end checks with Chrome and Playwright CLI installed, start the app and run the following in a second terminal from the project root. The scripts create fresh browser contexts. The workflow check saves its test export under the ignored `output/playwright/` directory.
+
+```sh
+mkdir -p output/playwright
+playwright-cli --session=mapdoctor4314 open http://127.0.0.1:4314 --browser=chrome
+playwright-cli --session=mapdoctor4314 run-code --filename=tests/locales.pw.js
+playwright-cli --session=mapdoctor4314 run-code --filename=tests/workflow.pw.js
+playwright-cli --session=mapdoctor4314 close
+```
+
+Contributions are welcome. Include a small JSON reproduction for solver issues and update the regression tests for behavior changes. The editor concept was inspired by [HD2D World Builder](https://github.com/Return7-T/hd2d-world-builder). MapDoctor uses its own file format, code and artwork.
+
+[MIT License](LICENSE) © MapDoctor contributors
