@@ -41,6 +41,18 @@ Turn on **Collect every chest before exiting** below the report. In **Twin Key G
 
 In **Mosslight Ruins**, the sealed chest blocks full collection even though the exit is reachable. Opening **(16, 2)** gives a 68-step collection route. The statistics still show the ordinary exit distance.
 
+### Preview a one-tile fix
+
+If the selected goal is blocked, look for **One-tile fix** in the report. Try **Sealed Vault** with the default goal. Opening **(12, 7)** yields a 32-step route. With full collection enabled, the suggestion moves to **(20, 10)** and the route takes 58 steps.
+
+1. Choose **Preview fix**. The outlined tile shows the proposed wall-to-floor change. The dotted line follows the verified route. The verdict, saved draft and exports still describe the original map.
+2. Press Esc or Cancel to discard the preview. Changing the objective or map also closes it.
+3. Choose **Apply fix** to change exactly one tile and recompute the report. A single Undo restores the original map. Review the route before applying as a new passage can bypass a door you intended to require.
+
+Only interior walls between reachable and unreached tiles are tried. The outermost rows and columns, keys, doors, chests, spawn and exit stay intact. Each trial starts with empty inventory and follows the current goal. The shortest verified route wins, with ties resolved top to bottom, then left to right.
+
+A repair search tries at most **64 walls** in row order and reserves at most **524,288 state slots** across trials. Each ordinary check costs `width × height × 8` slots. An extra collection check costs that amount multiplied by `2^chestCount`. The full table is charged before allocation. A limited search can miss a better opening or any opening at all. No suggestion means no verified one-wall fix was found in the checks performed. Other edits may work.
+
 ## Level files
 
 Import a JSON file up to 64 KiB or paste the JSON. The example below takes seven steps and requires a return trip to the junction.
@@ -70,6 +82,8 @@ Use a name of 1–48 characters and 1–64 equal-length rows, each 1–64 cells 
 
 Use **JSON** beside Test report to download `mapdoctor.report.json`. Keep the separate **Export** file for editing. The report includes the verdict, metrics, issue codes, suggested repairs and one shortest route. Coordinates start at (0, 0) in the upper left. The spawn is step zero. Each route entry lists the `keys` held after arrival. Unknown measurements are `null` when the spawn is missing. Reports omit names, file paths and map rows, but the coordinates still reveal part of the layout.
 
+For a blocked goal, the optional `repair` object records `candidates`, `tested` (ordinary checks run), `reservedStates` and `limited`. Its `status` is `verified`, `not-found` or `limited`. A verified suggestion adds `position`, `from` (`#`), `to` (`.`) and `steps`. It can coexist with `limited: true` when other candidates remain unchecked. The original verdict, route and CLI exit code remain unchanged. Solved, incomplete and planner-limited maps skip repair search.
+
 The command line uses Node.js alone, with no dependency installation required.
 
 ~~~sh
@@ -80,7 +94,7 @@ node scripts/check.js --strict examples/*.json
 
 With `--all-chests`, `metrics.steps` is the length of the shortest full route. `exitSteps` preserves the ordinary distance and `objective` is `all-chests`. A first pickup is marked `chest: true` in the route. Inaccessible chests become errors. The browser and CLI export the same fields. If planning exceeds the state budget, the status is `limited`, `chestLimit` gives the supported count for that board and the CLI returns 2.
 
-One JSON object is printed per line in input order. English is the default. Use `--lang` with any of the six UI language codes. Issue codes and coordinates stay stable. Exit 0 means all levels are solvable. Exit 1 indicates an incomplete or unsolvable level. With `--strict`, any reported issue also returns 1, including an isolated chest. Exit 2 takes precedence for invalid arguments or unreadable or invalid input. The second example intentionally returns 1 because the sample set includes broken levels.
+One JSON object is printed per line in input order. English is the default. Use `--lang` with any of the six UI language codes. Issue codes and coordinates stay stable. Exit 0 means all levels are solvable. Exit 1 indicates an incomplete or unsolvable level. With `--strict`, any reported issue also returns 1, including an isolated chest. Exit 2 takes precedence for invalid arguments or unreadable or invalid input. The third example intentionally returns 1 because the sample set includes broken levels.
 
 ## What the checks prove
 
@@ -101,13 +115,14 @@ npm test
 npm run build
 ```
 
-The Node tests cover file validation, editing, translations, examples, replay, map limits and 300 deterministic maps checked against a separate search. For optional end-to-end checks with Chrome and Playwright CLI installed, start the app and run the following in a second terminal from the project root. The scripts create fresh browser contexts. The workflow check saves its test export under the ignored `output/playwright/` directory.
+The Node tests cover file validation, editing, translations, examples, replay, search limits and 300 deterministic maps checked against a separate search. Repair tests compare the candidate filter against every interior wall on 160 generated boards under both objectives. For optional end-to-end checks with Chrome and Playwright CLI installed, start the app and run the following in a second terminal from the project root. The scripts create fresh browser contexts. The workflow check saves its test export under the ignored `output/playwright/` directory.
 
 ```sh
 mkdir -p output/playwright
 playwright-cli --session=mapdoctor4314 open http://127.0.0.1:4314 --browser=chrome
 playwright-cli --session=mapdoctor4314 run-code --filename=tests/locales.pw.js
 playwright-cli --session=mapdoctor4314 run-code --filename=tests/workflow.pw.js
+playwright-cli --session=mapdoctor4314 run-code --filename=tests/repair.pw.js
 playwright-cli --session=mapdoctor4314 close
 ```
 

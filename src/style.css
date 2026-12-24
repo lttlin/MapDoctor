@@ -160,6 +160,26 @@ input[type=range]::-moz-range-thumb { border: 0; width: 13px; height: 13px; bord
 }
 .objective input { flex-shrink: 0; width: 16px; height: 16px; margin: 0; accent-color: var(--mint); cursor: pointer; }
 .objective:has(input:checked) { color: var(--mint); }
+#repair { margin-top: 9px; padding: 12px; background: #1c202a; border: 1px solid var(--edge); border-radius: 9px; font-size: 13px; }
+#repair.verified { border-color: #2e514c; }
+.repair-heading, #repairInfo div, #repairInfo strong { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.repair-heading svg, #repairInfo strong { color: var(--mint); }
+#repairCell { margin-left: auto; color: var(--soft); font: 12px var(--mono); }
+#repairInfo { margin-top: 7px; line-height: 1.5; color: var(--soft); }
+#repairInfo strong { margin-left: auto; font-weight: 550; font-variant-numeric: tabular-nums; }
+#repairInfo small { display: block; font-size: 12px; color: var(--amber); margin-top: 5px; }
+#preview-repair { margin-top: 10px; width: 100%; color: var(--mint); background: var(--tint); }
+#preview-repair:hover { background: #28504c; }
+#board.previewing { cursor: grab; }
+#legend .preview-key { background: #285a58; border: 2px solid var(--mint); }
+#previewBar {
+  display: flex; align-items: center; gap: 10px; padding: 0 22px;
+  border-top: 1px solid #2e514c; background: #152627; animation: reveal .16s ease-out;
+}
+.preview-info { margin-right: auto; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 14px; color: var(--mint); }
+#previewStats { color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+#apply-repair { padding: 0 14px; }
+#previewBar button { flex-shrink: 0; }
 .status { color: var(--signal); display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 650; }
 .status span { background: var(--signal); color: var(--base); width: 22px; height: 22px; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; }
 .status svg { stroke-width: 2.7; }
@@ -319,6 +339,12 @@ textarea { resize: vertical; height: 134px; font: 13px/1.6 var(--mono); }
   #toolbar .sep { margin: 0 3px; }
   #workspace { height: calc(170px + 65vw); grid-template-rows: 48px minmax(0,1fr) 55px; }
   #replay { padding: 0 8px; gap: 4px; }
+  #previewBar { padding: 0 9px; gap: 5px; font-size: 12px; }
+  #previewBar button { padding: 0 8px; }
+  #apply-repair svg { display: none; }
+  #previewStats { font-size: 11px; }
+  .preview-info { display: grid; gap: 0; }
+  #legend:has(.preview-key) { flex-wrap: wrap; }
   #animate { width: 32px; min-height: 32px; }
   #steps { font-size: 11px; min-width: 44px; }
   #speed { font-size: 12px; padding: 4px; }

@@ -1,4 +1,5 @@
 import { KEYS } from './level.js'
+import { suggestRepair } from './solver.js'
 import { colorNames, language, t } from './messages.js'
 
 function point(cell, width) {
@@ -46,7 +47,19 @@ export function statusLabel(result, status) {
   return t(status)
 }
 
-export function diagnosticReport(result) {
+// The report and exported route still describe the current map. Keep the
+// hypothetical edit separate, without its trial board or full witness path.
+export function describeRepair(repair, width) {
+  const { best, limited, tested, candidates, reservedStates } = repair
+  const status = best ? 'verified' : limited ? 'limited' : 'not-found'
+  return {
+    status, limited, tested, candidates, reservedStates,
+    message: t(best ? 'repairChange' : limited ? 'repairLimited' : 'repairNotFound'),
+    ...(best && { position: point(best.cell, width), from: '#', to: '.', steps: best.steps }),
+  }
+}
+
+export function diagnosticReport(result, repair = suggestRepair(result)) {
   const { status, ...metrics } = summarize(result)
   return {
     schema: 'MapDoctor/1', language,
@@ -54,6 +67,7 @@ export function diagnosticReport(result) {
     label: statusLabel(result, status), metrics,
     ...(result.allChests && { objective: 'all-chests', exitSteps: result.exitSteps,
       chestLimit: result.chestLimit, collectionStates: result.collectionStates ?? 0 }),
+    ...(repair && { repair: describeRepair(repair, metrics.width) }),
     issues: result.problems.map(problem => describeIssue(problem, metrics.width, result.allChests)),
     route: result.path.map(({ cell, keys }, i) => ({
       ...point(cell, metrics.width),

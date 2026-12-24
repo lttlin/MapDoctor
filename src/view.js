@@ -1,5 +1,5 @@
 import { KEYS, DOORS } from './level.js'
-import { UNIT, background, glow, object, colors } from './pixels.js'
+import { UNIT, background, glow, object, colors, terrain } from './pixels.js'
 
 const canvas = document.querySelector('#board')
 const ctx = canvas.getContext('2d')
@@ -119,25 +119,34 @@ function pin(i) {
   ctx.restore()
 }
 
-export function draw({ result, layer, step, play, selected, hover }) {
+export function draw({ result, layer, step, play, selected, hover, preview }) {
   const { first, visits, path, problems } = result
   const { tiles, start } = board
   const current = play || path[step] || { cell: start, keys: 0 }
-  const issue = problems[selected]
+  const issue = !preview && problems[selected]
   ctx.drawImage(base, 0, 0)
   if (axes) {
     ctx.fillStyle = '#abbbee18'
     for (let x = UNIT; x < canvas.width; x += UNIT) ctx.fillRect(x, 0, 1, canvas.height)
     for (let y = UNIT; y < canvas.height; y += UNIT) ctx.fillRect(0, y, canvas.width, 1)
   }
-  if (!play && first && layer !== 'route') {
+  if (preview) {
+    const [x, y] = point(preview.cell)
+    ctx.save()
+    ctx.translate(x - UNIT / 2, y - UNIT / 2)
+    terrain(ctx, '.', preview.cell % board.width, Math.floor(preview.cell / board.width))
+    ctx.restore()
+    square(preview.cell, '#39edbc59')
+    routeLine(preview.path, preview.steps, '#50f7cc', true)
+    square(preview.cell, '#8effdc', true)
+  } else if (!play && first && layer !== 'route') {
     for (let i = 0; i < tiles.length; i++) {
       if (tiles[i] === '#') continue
       if (layer === 'reach') square(i, first[i] >= 0 ? '#14daa74d' : '#fe526d78')
       else if (visits[i]) square(i, visits[i] === 1 ? '#f9b73899' : visits[i] === 2 ? '#ff792fcd' : '#ff3c5add')
     }
   }
-  if (!play && layer === 'route') {
+  if (!play && !preview && layer === 'route') {
     routeLine(path, path.length - 1, '#50f7cc', true)
     routeLine(path, step, '#2cbb9d', false)
   }
@@ -169,7 +178,7 @@ export function draw({ result, layer, step, play, selected, hover }) {
     glow(ctx,x,y,31,'#3affd768')
     object(ctx, 'S', x, y, UNIT + 5)
   }
-  if (!play) {
+  if (!play && !preview) {
     for (const p of problems) {
       if (p.cell >= 0 && p.code !== 'island') pin(p.cell)
     }

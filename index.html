@@ -98,6 +98,14 @@
           <option value="4">4×</option>
         </select>
       </section>
+      <section id="previewBar" hidden>
+        <div class="preview-info">
+          <b data-msg="repairMode"></b>
+          <span id="previewStats"></span>
+        </div>
+        <button id="cancel-repair" data-msg="cancel"></button>
+        <button id="apply-repair" class="primary"><i data-icon="check"></i><span data-msg="repairApply"></span></button>
+      </section>
       <section id="playControls" hidden>
         <span data-msg="playHelp"></span>
         <div class="dpad">
@@ -123,6 +131,11 @@
           <input type="checkbox" id="all-chests" autocomplete="off">
           <span data-msg="allChests"></span>
         </label>
+        <div id="repair" hidden>
+          <div class="repair-heading"><i data-icon="wrench"></i><b data-msg="repairTitle"></b><span id="repairCell"></span></div>
+          <div id="repairInfo" aria-live="polite"></div>
+          <button id="preview-repair" aria-controls="previewBar board"></button>
+        </div>
       </section>
       <section id="problems">
         <h2><span data-msg="issues"></span><span id="count"></span></h2>

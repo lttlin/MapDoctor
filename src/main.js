@@ -2,8 +2,8 @@ import ruins from '../examples/ruins.json'
 import gallery from '../examples/gallery.json'
 import vault from '../examples/vault.json'
 import { KEYS, DOORS, FILE_LIMIT, parseLevel, serializeLevel, blankLevel, paint, stroke } from './level.js'
-import { summarize, describeIssue, diagnosticReport, importFailure, statusLabel } from './report.js'
-import { analyze, move } from './solver.js'
+import { summarize, describeIssue, describeRepair, diagnosticReport, importFailure, statusLabel } from './report.js'
+import { analyze, move, suggestRepair } from './solver.js'
 import { t, colorNames, language, languages, detectLanguage, setLanguage } from './messages.js'
 import { colors, object, terrain } from './pixels.js'
 import { icon } from './icons.js'
@@ -19,6 +19,7 @@ const localeKey = 'mapdoctor.language'
 const history = [], future = []
 let doc = { level: ruins, original: ruins, sample: 'ruins' }
 let result, step = 0, layer = 'route', play = null, interval, toast, drag
+let repair = null, previewing = false
 let tool = 'pointer', color = 0, selected = -1, hover = -1
 
 function applyLocale(manual) {
@@ -105,6 +106,7 @@ function renderTools() {
 }
 function choose(name) {
   if (play) return
+  setPreview(false)
   tool = name
   for (const el of all('[data-tool]')) el.setAttribute('aria-pressed', name === el.dataset.tool)
   $('board').classList.toggle('painting', name !== 'pointer')
@@ -113,7 +115,46 @@ function choose(name) {
 function stepLabel(count) {
   return t(count === 1 ? 'stepOne' : 'step')
 }
+function renderRepair() {
+  $('repair').hidden = !repair
+  if (!repair) return
+  const { best, limited } = repair
+  const { message } = describeRepair(repair, result.board.width)
+  $('repair').classList.toggle('verified', !!best)
+  $('repairCell').textContent = best ? cellLabel(best.cell) : ''
+  $('preview-repair').hidden = !best
+  if (!best) {
+    $('repairInfo').textContent = message
+    return
+  }
+  const length = best.steps + ' ' + stepLabel(best.steps)
+  $('repairInfo').innerHTML = `<div>${message}<strong>${icon('route',15)}${length}</strong></div>` +
+    (limited ? `<small>${t('repairPartial')}</small>` : '')
+  $('preview-repair').innerHTML = icon(previewing ? 'close' : 'focus',16) + t(previewing ? 'repairClose' : 'repairPreview')
+  $('preview-repair').setAttribute('aria-expanded', previewing)
+  $('previewStats').textContent = cellLabel(best.cell) + ' · ' + length
+}
+
+// Preview is a visual layer only. Exports, history, the goal and the saved
+// draft continue to describe the unmodified level until the explicit apply.
+function setPreview(enabled) {
+  if (enabled === previewing || (enabled && (!repair?.best || play || drag))) return
+  previewing = enabled
+  renderLayerSelection()
+  $('previewBar').hidden = !enabled
+  $('replay').hidden = enabled
+  $('board').classList.toggle('previewing', enabled)
+  hover = -1
+  renderRepair()
+  draw()
+  if (enabled) {
+    view.reveal(repair.best.cell)
+    if (matchMedia('(max-width: 820px)').matches) $('workspace').scrollIntoView({ block: 'center' })
+    $('cancel-repair').focus({ preventScroll: true })
+  }
+}
 function report() {
+  renderRepair()
   const { problems, path, total, reachable, board, first } = result
   const { status, chests, reachableChests, exploredStates } = summarize(result)
   const percent = first ? Math.min(reachable === total ? 100 : 99, Math.round(100 * reachable / total)) : '—'
@@ -143,10 +184,13 @@ function report() {
   ].map(([image, label, value]) => `<div>${icon(image,16)}${t(label)}<strong>${value}</strong></div>`).join('')
 }
 function draw() {
-  view.draw({ result, layer, step, play, selected, hover })
+  const preview = previewing ? repair.best : null
+  view.draw({ result, layer, step, play, selected, hover, preview })
   const { board, first, visits, path } = result
   let html
-  if (hover >= 0 && !play) {
+  if (preview) {
+    html = `<i class="preview-key"></i>${t('repairChange')} ${cellLabel(preview.cell)}`
+  } else if (hover >= 0 && !play) {
     const reach = first ? t(first[hover] >= 0 ? 'can' : 'cannot') : '—'
     const data = layer === 'heat' ? t('times') + ' ' + visits[hover] : reach
     html = cellLabel(hover) + ' · ' + tileLabel(board.tiles[hover]) + (board.tiles[hover] === '#' ? '' : ' · ' + data)
@@ -164,10 +208,12 @@ function draw() {
   $('legend').innerHTML = html
 }
 function refresh(resetZoom = false) {
+  setPreview(false)
   pause()
   step = 0
   selected = hover = -1
   result = analyze(doc.level, { allChests: $('all-chests').checked })
+  repair = suggestRepair(result)
   view.setBoard(result.board, resetZoom)
   $('levelName').textContent = mapTitle()
   $('board').setAttribute('aria-label', mapTitle())
@@ -198,9 +244,14 @@ function openLevel(level, sample = null) {
   setLayer('route')
   commit({ original: level, level, sample }, true)
 }
+function renderLayerSelection() {
+  const active = previewing ? 'route' : layer
+  for (const el of all('[data-layer]')) el.setAttribute('aria-pressed', active === el.dataset.layer)
+}
 function setLayer(next) {
+  setPreview(false)
   layer = next
-  for (const el of all('[data-layer]')) el.setAttribute('aria-pressed', layer === el.dataset.layer)
+  renderLayerSelection()
   draw()
 }
 function scrub(value, follow = true) {
@@ -243,6 +294,7 @@ function playState() {
   draw()
 }
 function start() {
+  setPreview(false)
   pause()
   selected = hover = -1
   play = { cell: result.board.start, keys: 0, chests: new Set(), steps: 0 }
@@ -292,11 +344,12 @@ function brush(cell) {
   for (const i of cells) drag.level = paint(drag.level, i, tile)
   if (drag.level === before) return draw()
   result = analyze(drag.level)
-  // Recompute the more expensive collection route once, on pointer release.
+  // Only publish a report or suggest another opening after the full stroke.
+  $('export-report').disabled = true
+  $('repair').hidden = true
   if ($('all-chests').checked) {
     result.path = []
     result.visits.fill(0)
-    $('export-report').disabled = true
   }
   view.setBoard(result.board)
   draw()
@@ -314,7 +367,7 @@ $('board').onpointerdown = event => {
   pause()
   if (step) scrub(0, false)
   $('board').setPointerCapture(event.pointerId)
-  const tile = event.button === 2 ? '.' : paintTile(tool)
+  const tile = previewing ? 'pointer' : event.button === 2 ? '.' : paintTile(tool)
   hover = view.cellAt(event)
   if (selected >= 0) {
     selected = -1
@@ -414,9 +467,9 @@ function downloadJson(filename, data) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 $('export').onclick = () => downloadJson('mapdoctor.json', serializeLevel({ ...doc.level, name: mapTitle() }))
-$('export-report').onclick = () => downloadJson('mapdoctor.report.json', JSON.stringify(diagnosticReport(result), null, 2) + '\n')
+$('export-report').onclick = () => downloadJson('mapdoctor.report.json', JSON.stringify(diagnosticReport(result, repair), null, 2) + '\n')
 $('help').onclick = () => modal('help',
-  ['editGuide','ruleGuide','fileGuide'].map(key => `<p>${t(key)}</p>`).join('') + '<code>MapDoctor v0.1.0 · MIT</code>')
+  ['editGuide','ruleGuide','repairGuide','fileGuide'].map(key => `<p>${t(key)}</p>`).join('') + '<code>MapDoctor v0.1.0 · MIT</code>')
 $('close').onclick = () => $('dialog').close()
 $('levels').onclick = () => menu($('examples').hidden)
 document.addEventListener('click', event => { if (!event.target.closest('.choice')) menu(false) })
@@ -455,9 +508,21 @@ $('swatches').onclick = event => {
   renderTools()
   choose(tool === 'door' ? 'door' : 'key')
 }
+$('preview-repair').onclick = () => setPreview(!previewing)
+$('cancel-repair').onclick = () => {
+  setPreview(false)
+  $('preview-repair').focus({ preventScroll: true })
+}
+$('apply-repair').onclick = () => {
+  if (!previewing || drag || play) return
+  const { cell } = repair.best
+  commit({ ...doc, level: paint(doc.level, cell, '.') })
+  $('undo').focus({ preventScroll: true })
+}
 $('issues').onclick = event => {
   const button = event.target.closest('button')
   if (!button) return
+  setPreview(false)
   pause()
   const index = Number(button.dataset.issue)
   const p = result.problems[index]
@@ -513,6 +578,7 @@ document.addEventListener('keydown', e => {
   }
   if (key === 'escape') {
     menu(false)
+    if (previewing) return $('cancel-repair').click()
     if (document.body.classList.contains('focus')) $('expand').click()
     selected = -1
     report()
@@ -523,7 +589,7 @@ document.addEventListener('keydown', e => {
   if (['INPUT','SELECT'].includes(e.target.tagName)) return
   if (key === 'f') $('expand').click()
   if (/^[1-8]$/.test(key)) choose(tools[Number(key)-1])
-  if (e.target !== $('board')) return
+  if (previewing || e.target !== $('board')) return
   if (Object.hasOwn(directions, e.key)) {
     e.preventDefault()
     const [dx,dy] = directions[e.key], w = result.board.width

@@ -29,15 +29,21 @@ export function move(board, { cell, keys }, dx, dy) {
   return { cell: next, keys: key < 0 ? keys : keys | (1 << key) }
 }
 
-function search(board, initialKeys = 0, chests = []) {
+function search(board, initialKeys = 0, chests = [], budget) {
   const n = board.tiles.length
+  const states = n * (1 << (KEYS.length + chests.length))
+  // Repair trials share a deterministic budget. Charge for the whole table
+  // before allocating, even if the exit is found early.
+  if (budget) {
+    if (states > budget.remaining) return null
+    budget.remaining -= states
+  }
   // The low bits are permanent keys. Optional higher bits track individual
   // chests so revisiting a junction with different loot is a distinct state.
   const keyMask = (1 << KEYS.length) - 1
   const required = (1 << chests.length) - 1
   const loot = new Uint16Array(n)
   chests.forEach((cell, i) => { loot[cell] = 1 << (KEYS.length + i) })
-  const states = n * (1 << (KEYS.length + chests.length))
   const parent = new Int32Array(states).fill(-2)
   const queue = new Int32Array(states)
   const first = new Int32Array(n).fill(-1)
@@ -149,34 +155,89 @@ function inspectLevel(level) {
   return { board, total, visits, explored, problems, first, path, reachable }
 }
 
+function chestCells(board) {
+  const chests = []
+  for (let i = 0; i < board.tiles.length; i++) if (board.tiles[i] === 'T') chests.push(i)
+  return chests
+}
+
+// Both real and hypothetical maps use this same objective, including the
+// shortcut for an ordinary shortest route that already visits every chest.
+function collectionRoute(board, first, path, chests, budget) {
+  if (!path.length || chests.some(cell => first[cell] < 0)) return { path: [] }
+  const visited = new Set(path.map(state => state.cell))
+  if (chests.every(cell => visited.has(cell))) return { path }
+  // Bound both Int32 arrays to 8 MiB each. A cap is not evidence of failure.
+  const limit = Math.min(12, Math.floor(Math.log2(2 ** 21 / board.tiles.length)) - KEYS.length)
+  if (chests.length > limit) return { path: [], chestLimit: limit }
+  const planned = search(board, 0, chests, budget)
+  if (!planned) return null
+  return { path: planned.pathTo(board.exit), collectionStates: planned.explored }
+}
+
 export function analyze(level, { allChests = false } = {}) {
   const result = inspectLevel(level)
   if (!allChests) return result
-  const { board, first } = result
-  const chests = []
-  for (let i = 0; i < board.tiles.length; i++) if (board.tiles[i] === 'T') chests.push(i)
+  const { board, first, path } = result
+  const chests = chestCells(board)
   result.allChests = true
   result.chestCount = chests.length
-  result.exitSteps = result.path.length ? result.path.length - 1 : null
-  if (!result.path.length) return result
-  if (!chests.every(cell => result.visits[cell])) {
-    result.visits.fill(0)
-    result.path = []
-    if (chests.some(cell => first[cell] < 0)) return result
-    // Bound both Int32 arrays to 8 MiB each. A cap is not evidence of failure.
-    const limit = Math.min(12, Math.floor(Math.log2(2 ** 21 / board.tiles.length)) - KEYS.length)
-    if (chests.length > limit) {
-      result.chestLimit = limit
-      return result
-    }
-    const planned = search(board, 0, chests)
-    result.path = planned.pathTo(board.exit)
-    result.collectionStates = planned.explored
-    for (const { cell } of result.path) result.visits[cell]++
-  }
+  result.exitSteps = path.length ? path.length - 1 : null
+  if (!path.length) return result
+  Object.assign(result, collectionRoute(board, first, path, chests))
+  result.visits.fill(0)
   result.pickedAt = new Map()
   for (const [step, { cell }] of result.path.entries()) {
+    result.visits[cell]++
     if (board.tiles[cell] === 'T' && !result.pickedAt.has(cell)) result.pickedAt.set(cell, step)
   }
   return result
+}
+
+export const REPAIR_LIMITS = Object.freeze({ walls: 64, states: 524288 })
+
+function frontierWalls({ board: { tiles, width, exit }, first }) {
+  const walls = []
+  // Permanent keys and undirected moves mean that a useful opening must
+  // connect the reachable side (excluding the terminal exit) to a new tile.
+  // The new tile can itself be a locked door. Let the solver check its key.
+  for (let cell = width + 1; cell < tiles.length - width; cell++) {
+    if (tiles[cell] !== '#' || cell % width === 0 || cell % width === width - 1) continue
+    const neighbors = [cell - 1, cell + 1, cell - width, cell + width]
+    if (neighbors.some(i => first[i] >= 0 && i !== exit) &&
+        neighbors.some(i => first[i] < 0 && tiles[i] !== '#')) walls.push(cell)
+  }
+  return walls
+}
+
+// Run only on committed failures. A non-null best always has a complete
+// witness path. Equal-length routes keep the first wall in row-major order.
+export function suggestRepair(result) {
+  const { board, first, path, allChests, chestLimit } = result
+  if (!first || board.exit < 0 || path.length || chestLimit) return null
+  const walls = frontierWalls(result)
+  const chests = allChests ? chestCells(board) : []
+  const budget = { remaining: REPAIR_LIMITS.states }
+  let best = null, tested = 0, limited = false
+  for (const cell of walls) {
+    if (tested >= REPAIR_LIMITS.walls) break
+    const tiles = board.tiles.slice(0, cell) + '.' + board.tiles.slice(cell + 1)
+    const trial = { ...board, tiles }
+    const ordinary = search(trial, 0, [], budget)
+    if (!ordinary) break
+    tested++
+    const route = ordinary.pathTo(board.exit)
+    const plan = allChests ? collectionRoute(trial, ordinary.first, route, chests, budget) : { path: route }
+    if (!plan || plan.chestLimit) {
+      limited = true
+      continue
+    }
+    if (plan.path.length && (!best || plan.path.length < best.path.length)) {
+      best = { cell, steps: plan.path.length - 1, path: plan.path }
+    }
+  }
+  return {
+    best, tested, candidates: walls.length, limited: limited || tested < walls.length,
+    reservedStates: REPAIR_LIMITS.states - budget.remaining,
+  }
 }
