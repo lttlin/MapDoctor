@@ -1,5 +1,7 @@
 # MapDoctor
 
+**[Live demo ↗](https://lttlin.github.io/MapDoctor/)** · [Quick guide](https://lttlin.github.io/tools/mapdoctor/) · [All tools](https://lttlin.github.io/)
+
 [简体中文](README.zh-CN.md) · [MIT](LICENSE)
 
 MapDoctor is a local browser tool for testing 2D grid levels. Paint a dungeon, check whether the exit is reachable with the right keys, then replay a shortest solution or walk it yourself. The report links problems to tiles and suggests repairs. All three examples, sprites and interface icons are original.

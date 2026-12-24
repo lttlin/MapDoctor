@@ -1,5 +1,7 @@
 # MapDoctor
 
+**[在线试用 ↗](https://lttlin.github.io/MapDoctor/)** · [上手示例](https://lttlin.github.io/zh/tools/mapdoctor/) · [全部工具](https://lttlin.github.io/zh/)
+
 [English](README.md) · [MIT](LICENSE)
 
 MapDoctor 是一个在本机浏览器中运行的二维网格关卡测试工具。画出地图后，即可验证角色能否拿到钥匙、打开门并抵达终点。点击问题查看具体位置和修复建议，修好后可以回放最短路线，也可以亲自试玩。三个示例、像素素材和界面图标均为原创。
