@@ -12,7 +12,7 @@
   <header>
     <h1><img src="./mark.svg" alt="" width="32" height="32">MapDoctor</h1>
     <div class="choice">
-      <button id="levels" aria-expanded="false" aria-controls="examples" data-tip="examples">
+      <button id="levels" aria-expanded="false" aria-controls="examples" aria-labelledby="levelName levels" data-tip="examples">
         <i data-icon="folder"></i><span id="levelName"></span><i data-icon="down"></i>
       </button>
       <section id="examples" class="popup" hidden>
@@ -80,7 +80,7 @@
           <div class="grow"></div>
           <div class="zoom">
             <button id="out" data-tip="out"><i data-icon="minus"></i></button>
-            <button id="fit" data-tip="fit">100%</button>
+            <button id="fit" data-tip="fit" aria-labelledby="fitPercent fit"><span id="fitPercent">100%</span></button>
             <button id="in" data-tip="in"><i data-icon="plus"></i></button>
           </div>
         </div>

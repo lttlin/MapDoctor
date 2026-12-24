@@ -61,7 +61,7 @@ function translate() {
   for (const el of all('[data-layer]')) tip(el, t(el.dataset.layer))
   $('auto').textContent = t('auto')
   $('localeLabel').textContent = languages[language]
-  tip($('reset'), t('resetHint'))
+  $('reset').title = t('resetHint')
   $('exampleList').innerHTML = Object.keys(samples).map((key,i) =>
     `<button data-sample="${key}">${t(key)}<small class="${key}">${t(['warning','clean','broken'][i])}</small></button>`).join('')
   renderTools()
@@ -91,8 +91,8 @@ function paintTile(name) {
 function renderTools() {
   $('tools').innerHTML = tools.map((name, i) => {
     const img = name === 'pointer' ? icon(name, 21) : '<canvas width="32" height="32"></canvas>'
-    return `<button data-tool="${name}" title="${t(name)} (${i+1})" aria-label="${t(name)}" aria-pressed="${tool === name}">
-      <span class="tile">${img}</span><span>${t(name)}</span><kbd>${i+1}</kbd></button>`
+    return `<button data-tool="${name}" title="${t(name)} (${i+1})" aria-keyshortcuts="${i+1}" aria-pressed="${tool === name}">
+      <span class="tile">${img}</span><span>${t(name)}</span> <kbd>${i+1}</kbd></button>`
   }).join('')
   for (const el of all('[data-tool] canvas')) {
     const tile = paintTile(el.closest('button').dataset.tool)

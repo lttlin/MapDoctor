@@ -240,7 +240,8 @@ textarea { resize: vertical; height: 134px; font: 13px/1.6 var(--mono); }
   #palette { padding: 10px; }
   #tools { margin-top: 0; }
   #tools button,#reset { justify-content: center; padding: 0; }
-  #palette h2, #tools button span:not(.tile), kbd, #reset span { display: none; }
+  #palette h2, kbd, #reset span { display: none; }
+  #tools button span:not(.tile) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #colors { padding-top: 12px; margin: 10px 0; }
   #swatches { padding: 0; flex-direction: column; align-items: center; }
   #inspector section { padding: 16px; }

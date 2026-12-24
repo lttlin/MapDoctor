@@ -30,7 +30,7 @@ export function toggleGrid() {
 }
 export function setZoom(value) {
   zoom = Math.min(4, Math.max(0.5, +value.toFixed(2)))
-  document.querySelector('#fit').textContent = Math.round(zoom * 100) + '%'
+  document.querySelector('#fitPercent').textContent = Math.round(zoom * 100) + '%'
   document.querySelector('#out').disabled = zoom <= 0.5
   document.querySelector('#in').disabled = zoom >= 4
   const rx = (scroll.scrollLeft + scroll.clientWidth / 2) / scroll.scrollWidth

@@ -15,6 +15,8 @@ async page => {
     }
     await tab.goto(page.url())
     await el('.pass').waitFor()
+    check(await tab.getByRole('button', { name: /Mosslight Ruins.*Example levels/ }).isVisible(), 'Current level missing from menu name')
+    check(await tab.getByRole('button', { name: /Select\s*1/ }).isVisible(), 'Tool name and shortcut')
     check(await text('#count') === '2', 'Expected two problems')
     await click('[data-issue="1"]')
     check(await el('[data-issue="1"]').getAttribute('aria-pressed') === 'true','Issue selection')
@@ -39,7 +41,9 @@ async page => {
     check(await text('#count') === '0','Local draft')
     await click('#in')
     check(await text('#fit') === '125%', 'Zoom')
+    check(await tab.getByRole('button', { name: /125%.*Fit map/ }).isVisible(), 'Accessible zoom level')
     await click('#fit')
+    check(await tab.getByRole('button', { name: /100%.*Fit map/ }).isVisible(), 'Reset zoom level')
     await click('#grid')
     check(!await el('#xAxis').isVisible(),'Axes')
     await click('#grid')
