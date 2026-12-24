@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#101318">
   <link rel="icon" href="./assets/mark-CacSKG74.svg">
   <title>MapDoctor — Tile map editor and solvability checker</title>
-<meta name="description" content="Find a key locked behind its own door, fix the level and replay the shortest path. Paint a dungeon or import a JSON map. Check which tiles, doors and chests a player can reach with the keys they actually have.">
+<meta name="description" content="Find a key locked behind its own door, fix the level and replay the shortest path. Preview a one-wall repair and verify the route through locked doors. Try collecting every chest before reaching the exit.">
 <link rel="canonical" href="https://lttlin.github.io/MapDoctor/">
 <link rel="help" href="https://lttlin.github.io/tools/mapdoctor/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="lttlin">
 <meta property="og:title" content="MapDoctor — Tile map editor and solvability checker">
-<meta property="og:description" content="Find a key locked behind its own door, fix the level and replay the shortest path. Paint a dungeon or import a JSON map. Check which tiles, doors and chests a player can reach with the keys they actually have.">
+<meta property="og:description" content="Find a key locked behind its own door, fix the level and replay the shortest path. Preview a one-wall repair and verify the route through locked doors. Try collecting every chest before reaching the exit.">
 <meta property="og:url" content="https://lttlin.github.io/MapDoctor/">
 <meta property="og:image" content="https://lttlin.github.io/share/MapDoctor.png">
 <meta property="og:image:width" content="1200">
@@ -21,12 +21,12 @@
 <meta property="og:image:alt" content="MapDoctor · Tile map editor and solvability checker">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MapDoctor — Tile map editor and solvability checker">
-<meta name="twitter:description" content="Find a key locked behind its own door, fix the level and replay the shortest path. Paint a dungeon or import a JSON map. Check which tiles, doors and chests a player can reach with the keys they actually have.">
+<meta name="twitter:description" content="Find a key locked behind its own door, fix the level and replay the shortest path. Preview a one-wall repair and verify the route through locked doors. Try collecting every chest before reaching the exit.">
 <meta name="twitter:image" content="https://lttlin.github.io/share/MapDoctor.png">
 <meta name="twitter:image:alt" content="MapDoctor · Tile map editor and solvability checker">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MapDoctor","url":"https://lttlin.github.io/MapDoctor/","description":"Find a key locked behind its own door, fix the level and replay the shortest path. Paint a dungeon or import a JSON map. Check which tiles, doors and chests a player can reach with the keys they actually have.","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"DeveloperApplication","screenshot":"https://lttlin.github.io/share/MapDoctor.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/MapDoctor/blob/main/LICENSE","sameAs":"https://github.com/lttlin/MapDoctor","featureList":"Find a key locked behind its own door, fix the level and replay the shortest path.","mainEntityOfPage":"https://lttlin.github.io/tools/mapdoctor/"}</script>
-  <script type="module" crossorigin src="./assets/index-LF16Muvl.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-YE7_xsDT.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MapDoctor","url":"https://lttlin.github.io/MapDoctor/","description":"Find a key locked behind its own door, fix the level and replay the shortest path. Preview a one-wall repair and verify the route through locked doors. Try collecting every chest before reaching the exit.","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"DeveloperApplication","screenshot":"https://lttlin.github.io/share/MapDoctor.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/MapDoctor/blob/main/LICENSE","sameAs":"https://github.com/lttlin/MapDoctor","featureList":"Find a key locked behind its own door, fix the level and replay the shortest path.","mainEntityOfPage":"https://lttlin.github.io/tools/mapdoctor/"}</script>
+  <script type="module" crossorigin src="./assets/index-DDuFOnMh.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-7oGeP1Tm.css">
 </head>
 <body>
   <header>
@@ -118,6 +118,14 @@
           <option value="4">4×</option>
         </select>
       </section>
+      <section id="previewBar" hidden>
+        <div class="preview-info">
+          <b data-msg="repairMode"></b>
+          <span id="previewStats"></span>
+        </div>
+        <button id="cancel-repair" data-msg="cancel"></button>
+        <button id="apply-repair" class="primary"><i data-icon="check"></i><span data-msg="repairApply"></span></button>
+      </section>
       <section id="playControls" hidden>
         <span data-msg="playHelp"></span>
         <div class="dpad">
@@ -143,6 +151,11 @@
           <input type="checkbox" id="all-chests" autocomplete="off">
           <span data-msg="allChests"></span>
         </label>
+        <div id="repair" hidden>
+          <div class="repair-heading"><i data-icon="wrench"></i><b data-msg="repairTitle"></b><span id="repairCell"></span></div>
+          <div id="repairInfo" aria-live="polite"></div>
+          <button id="preview-repair" aria-controls="previewBar board"></button>
+        </div>
       </section>
       <section id="problems">
         <h2><span data-msg="issues"></span><span id="count"></span></h2>
