@@ -52,6 +52,11 @@ async page => {
       await tab.reload()
       await tab.waitForSelector('.status')
       if (await tab.locator('html').getAttribute('lang') !== 'ja') errors.push('Auto did not restore browser language')
+      await tab.evaluate(() => {
+        Object.defineProperty(navigator, 'languages', { value: ['fr', 'es-ES'] })
+        window.dispatchEvent(new Event('languagechange'))
+      })
+      if (await tab.locator('#levelName').textContent() !== titles.es) errors.push('Browser change lost the current level')
     } finally { await context.close() }
   }
   if (errors.length) throw Error(JSON.stringify(errors))

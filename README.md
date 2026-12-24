@@ -82,7 +82,7 @@ One JSON object is printed per line in input order. English is the default. Use 
 
 ## Languages and tests
 
-The globe menu supports English, 简体中文, 繁體中文, 日本語, 한국어 and Español. Automatic selection follows the browser's ordered preferences. Chinese script tags take priority over regions, with TW, HK and MO using traditional characters by default. Unsupported lists and missing strings fall back to English. A manual choice persists independently of the map. Select Auto to follow the browser again. Translations live in [six JSON catalogs](src/locales/) and use `{0}` for substitutions.
+The globe menu supports English, 简体中文, 繁體中文, 日本語, 한국어 and Español. Automatic selection follows the browser's ordered preferences. Chinese script tags take priority over regions, with TW, HK and MO using traditional characters by default. Unsupported lists and missing strings fall back to English. A manual choice persists independently of the map. When the browser reports a language change, **Auto** refreshes the labels and diagnostics for the current map. A manual choice stays in effect until you switch back to Auto. Translations live in [six JSON catalogs](src/locales/) and use `{0}` for substitutions.
 
 ```sh
 npm test

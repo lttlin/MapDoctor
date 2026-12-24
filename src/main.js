@@ -23,7 +23,7 @@ let tool = 'pointer', color = 0, selected = -1, hover = -1
 
 function applyLocale(manual) {
   $('locale').value = Object.hasOwn(languages, manual) ? manual : 'auto'
-  setLanguage(detectLanguage(navigator.languages?.length ? navigator.languages : [navigator.language], manual))
+  setLanguage(detectLanguage(navigator.languages, manual, navigator.language))
 }
 
 function load() {
@@ -409,6 +409,12 @@ $('exampleList').onclick = event => {
     openLevel(samples[key], key)
   }
 }
+window.addEventListener('languagechange', () => {
+  if ($('locale').value !== 'auto') return
+  const before = language
+  applyLocale('auto')
+  if (before !== language) translate()
+})
 $('locale').onchange = () => {
   const value = $('locale').value
   applyLocale(value)

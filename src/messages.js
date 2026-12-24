@@ -10,10 +10,11 @@ export const languages = { en: 'English', 'zh-Hans': '简体中文', 'zh-Hant': 
 export const colorNames = ['gold', 'blue', 'purple']
 export let language = 'en'
 
-export function detectLanguage(preferences, manual) {
+export function detectLanguage(preferences = [], manual, fallback = '') {
   if (Object.hasOwn(languages, manual)) return manual
-  for (const tag of preferences) {
-    const [base, ...parts] = tag.toLowerCase().split(/[-_]/)
+  for (const tag of [...preferences, fallback]) {
+    if (typeof tag !== 'string') continue
+    const [base, ...parts] = tag.trim().toLowerCase().split(/[-_]/)
     if (base === 'zh') {
       if (parts.includes('hant')) return 'zh-Hant'
       if (parts.includes('hans')) return 'zh-Hans'
