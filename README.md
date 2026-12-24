@@ -58,6 +58,19 @@ Import a JSON file up to 64 KiB or paste the JSON. The example below takes seven
 
 Use a name of 1–48 characters and 1–64 equal-length rows, each 1–64 cells wide. New maps in the editor start at 5×5 or larger to allow a perimeter. Each tile holds one symbol. Duplicate spawns or exits are rejected. Missing endpoints are allowed as drafts and reported. Unknown JSON fields are discarded. Export writes `name` and `rows` only.
 
+## Diagnostic reports and command line
+
+Use **JSON** beside Test report to download `mapdoctor.report.json`. Keep the separate **Export** file for editing. The report includes the verdict, metrics, issue codes, suggested repairs and one shortest route. Coordinates start at (0, 0) in the upper left. The spawn is step zero. Each route entry lists the `keys` held after arrival. Unknown measurements are `null` when the spawn is missing. Reports omit names, file paths and map rows, but the coordinates still reveal part of the layout.
+
+The command line uses Node.js alone, with no dependency installation required.
+
+~~~sh
+node scripts/check.js --lang en examples/gallery.json
+node scripts/check.js --strict examples/*.json
+~~~
+
+One JSON object is printed per line in input order. English is the default. Use `--lang` with any of the six UI language codes. Issue codes and coordinates stay stable. Exit 0 means all levels are solvable. Exit 1 indicates an incomplete or unsolvable level. With `--strict`, any reported issue also returns 1, including an isolated chest. Exit 2 takes precedence for invalid arguments or unreadable or invalid input. The second example intentionally returns 1 because the sample set includes broken levels.
+
 ## What the checks prove
 
 [The solver](src/solver.js) uses breadth-first search over **(cell, key mask)**. A return to a junction with another key is a distinct state. All moves cost one and go right, down, left or up, in that tie-breaking order. The first exit state gives a minimum-step solution. The queue continues exploring other branches, with exit states terminal. Manual play shares the movement rules.

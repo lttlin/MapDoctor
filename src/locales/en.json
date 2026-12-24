@@ -52,6 +52,7 @@
   "win": "Cleared!",
   "need": "Requires a {0} key",
   "report": "Test report",
+  "exportReport": "Download test report as JSON",
   "live": "Live",
   "issues": "Issues",
   "stats": "Level details",

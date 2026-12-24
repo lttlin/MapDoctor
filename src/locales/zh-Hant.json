@@ -52,6 +52,7 @@
   "win": "通關！",
   "need": "需要{0}鑰匙",
   "report": "檢測報告",
+  "exportReport": "下載 JSON 檢測報告",
   "live": "即時檢測",
   "issues": "問題清單",
   "stats": "地圖資料",

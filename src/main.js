@@ -2,6 +2,7 @@ import ruins from '../examples/ruins.json'
 import gallery from '../examples/gallery.json'
 import vault from '../examples/vault.json'
 import { KEYS, DOORS, FILE_LIMIT, parseLevel, serializeLevel, blankLevel, paint, stroke } from './level.js'
+import { summarize, describeIssue, diagnosticReport, importFailure } from './report.js'
 import { analyze, move } from './solver.js'
 import { t, colorNames, language, languages, detectLanguage, setLanguage } from './messages.js'
 import { colors, object, terrain } from './pixels.js'
@@ -113,9 +114,8 @@ function stepLabel(count) {
   return t(count === 1 ? 'stepOne' : 'step')
 }
 function report() {
-  const { problems, path, total, reachable, board, explored, first } = result
-  const complete = board.start >= 0 && board.exit >= 0
-  const status = !complete ? 'wait' : path.length ? 'pass' : 'fail'
+  const { problems, path, total, reachable, board, first } = result
+  const { status, chests, reachableChests, exploredStates } = summarize(result)
   const percent = first ? Math.min(reachable === total ? 100 : 99, Math.round(100 * reachable / total)) : '—'
   $('summary').className = status
   $('summary').innerHTML = `
@@ -126,28 +126,19 @@ function report() {
     </div>`
   $('count').textContent = problems.length
   $('issues').innerHTML = problems.map((p, i) => {
-    const warning = ['island', 'chest'].includes(p.code)
-    const name = t(p.code, p.color === undefined ? '' : t(colorNames[p.color]))
-    const fix = p.cells?.length === 1 ? 'islandFixOne' : p.code + 'Fix'
-    const detail = t(fix, p.cells?.length ?? (p.key === undefined ? '' : cellLabel(p.key)))
+    const { severity, message: name, suggestion: detail } = describeIssue(p, board.width)
+    const warning = severity === 'warning'
     return `<button class="issue ${warning ? 'warn' : 'bad'}" data-issue="${i}" aria-pressed="${selected === i}">
       ${icon(warning ? 'warning' : 'error', 17)}
       <span><b>${name}</b><span class="fix">${detail}</span>
       ${p.cell < 0 ? '' : `<span class="coord" title="${t('locate')}">${icon('focus', 14)}${cellLabel(p.cell)}</span>`}</span>
       ${icon('right',15)}</button>`
   }).join('') || `<div class="clear">${icon('check')}${t('none')}</div>`
-  let chests = 0, found = 0
-  for (let i = 0; i < board.tiles.length; i++) {
-    if (board.tiles[i] === 'T') {
-      chests++
-      if (first?.[i] >= 0) found++
-    }
-  }
   $('details').innerHTML = [
     ['ruler', 'size', board.width+' × '+doc.level.rows.length],
     ['grid', 'cells', (first ? reachable : '—')+' / '+total],
-    ['box', 'loot', (first ? found : '—')+' / '+chests],
-    ['compass', 'states', first ? explored : '—'],
+    ['box', 'loot', (reachableChests ?? '—')+' / '+chests],
+    ['compass', 'states', exploredStates ?? '—'],
   ].map(([image, label, value]) => `<div>${icon(image,16)}${t(label)}<strong>${value}</strong></div>`).join('')
 }
 function draw() {
@@ -349,8 +340,7 @@ function form(title, body, confirm) {
   $('cancel').onclick = () => $('dialog').close()
 }
 function fail(error) {
-  const known = ['size', 'json', 'name', 'shape', 'tile', 'unique']
-  $('error').textContent = t(known.includes(error.message) ? 'invalid_'+error.message : 'importFail')
+  $('error').textContent = importFailure(error).message
 }
 $('newLevel').onclick = () => {
   form('new', `<label>${t('title')}<input id="title" required maxlength="48" value="${t('unnamed')}"></label>
@@ -397,14 +387,16 @@ $('import').onclick = () => {
     } catch (error) { fail(error) }
   }
 }
-$('export').onclick = () => {
-  const url = URL.createObjectURL(new Blob([serializeLevel({ ...doc.level, name: mapTitle() })], { type: 'application/json' }))
+function downloadJson(filename, data) {
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = 'mapdoctor.json'
+  link.download = filename
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+$('export').onclick = () => downloadJson('mapdoctor.json', serializeLevel({ ...doc.level, name: mapTitle() }))
+$('export-report').onclick = () => downloadJson('mapdoctor.report.json', JSON.stringify(diagnosticReport(result), null, 2) + '\n')
 $('help').onclick = () => modal('help',
   ['editGuide','ruleGuide','fileGuide'].map(key => `<p>${t(key)}</p>`).join('') + '<code>MapDoctor v0.1.0 · MIT</code>')
 $('close').onclick = () => $('dialog').close()

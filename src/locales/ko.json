@@ -52,6 +52,7 @@
   "win": "클리어!",
   "need": "{0} 열쇠가 필요합니다",
   "report": "테스트 결과",
+  "exportReport": "테스트 보고서를 JSON으로 다운로드",
   "live": "실시간",
   "issues": "문제 목록",
   "stats": "맵 정보",

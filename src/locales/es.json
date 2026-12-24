@@ -52,6 +52,7 @@
   "win": "¡Meta alcanzada!",
   "need": "Necesitas la llave {0}",
   "report": "Diagnóstico",
+  "exportReport": "Descargar diagnóstico en JSON",
   "live": "En vivo",
   "issues": "Problemas",
   "stats": "Datos del mapa",

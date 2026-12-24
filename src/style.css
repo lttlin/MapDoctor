@@ -144,7 +144,12 @@ input[type=range]::-moz-range-thumb { border: 0; width: 13px; height: 13px; bord
 #inspector h2 { margin-bottom: 16px; font-size: 15px; }
 #inspector h2 svg { color: var(--mint); }
 #inspector .row { justify-content: space-between; align-items: flex-start; }
-#live { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; margin-top: 3px; }
+#inspector .report .row { flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+#inspector .report h2 { margin-bottom: 0; }
+.report-actions { display: flex; align-items: center; gap: 9px; }
+#export-report { border: 1px solid var(--edge); font: 600 12px var(--mono); min-height: 30px; padding: 0 7px; gap: 4px; }
+#export-report svg { width: 15px; height: 15px; }
+#live { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
 #live::before { content: ""; width: 6px; height: 6px; background: var(--mint); border-radius: 50%; box-shadow: 0 0 7px #52e4bd55; }
 #summary { --signal: var(--mint); border: 1px solid #295049; border-radius: 10px; background: #172c2d; padding: 16px; }
 #summary.fail, #summary.wait { --signal: var(--red); background: #30212b; border-color: #55313b; }

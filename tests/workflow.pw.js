@@ -94,6 +94,11 @@ async page => {
     const file = await download
     check(file.suggestedFilename() === 'mapdoctor.json','Download name')
     await file.saveAs('output/playwright/mapdoctor.json')
+    const reportDownload = tab.waitForEvent('download')
+    await click('#export-report')
+    const report = await reportDownload
+    check(report.suggestedFilename() === 'mapdoctor.report.json', 'Report filename')
+    await report.saveAs('output/playwright/mapdoctor.report.json')
     await click('#levels')
     await click('#newLevel')
     await el('#title').fill('Blank')

@@ -37,7 +37,7 @@ async page => {
         for (const width of [320,390,768,1024,1120,1440]) {
           await tab.setViewportSize({width,height:820})
           const clipped = await tab.evaluate(() => {
-            const els = [...document.querySelectorAll('header, #palette, #workspace, #toolbar, #tools, #replay, #inspector, .metrics, .issue, #legend, #summary, #layers, #details, #tools button')]
+            const els = [...document.querySelectorAll('header, #palette, #workspace, #toolbar, #tools, #replay, #inspector, .report .row, .report-actions, .metrics, .issue, #legend, #summary, #layers, #details, #tools button')]
             return els.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.id || el.className || el.title)
           })
           if (clipped.length) errors.push([lang,width,clipped])

@@ -52,6 +52,7 @@
   "win": "已通关！",
   "need": "需要{0}钥匙",
   "report": "检测报告",
+  "exportReport": "下载 JSON 检测报告",
   "live": "实时检测",
   "issues": "问题列表",
   "stats": "地图数据",
