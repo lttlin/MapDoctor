@@ -1,23 +1,16 @@
 # MapDoctor
 
-**[在线试用 ↗](https://lttlin.github.io/MapDoctor/)** · [上手示例](https://lttlin.github.io/zh/tools/mapdoctor/) · [全部工具](https://lttlin.github.io/zh/)
-
 [English](README.md) · [MIT](LICENSE)
 
-MapDoctor 是一个在本机浏览器中运行的二维网格关卡测试工具。画出地图后，即可验证角色能否拿到钥匙、打开门并抵达终点。点击问题查看具体位置和修复建议，修好后可以回放最短路线，也可以亲自试玩。三个示例、像素素材和界面图标均为原创。
+## 钥匙在门的哪一边？
+
+**[去试试倒锁密室 ↗](https://lttlin.github.io/MapDoctor/)**
+
+「倒锁密室」里，金钥匙在金门右边两格、下方一格。光看地板，两边是连着的。等角色走到门前，问题才出现。
+
+从左上角选「倒锁密室」，点报告里与金门有关的提示。在 `(12, 9)` 擦掉钥匙，再把它放到 `(9, 7)`。现在可以回放 **32 步**的最短路线。重置地图，试试把钥匙留在原地，还有别的修法吗？
 
 ![MapDoctor 中文工作台中，苔影遗迹的最短通关路线共 40 步，检测报告提示一处宝箱和一片区域不可达](docs/workspace.zh-CN.png)
-
-## 启动
-
-使用 Node.js 20.19 及以上的 20.x 版本或 22.12 及以上版本，并安装 npm。
-
-```sh
-npm ci
-npm run dev
-```
-
-打开 [127.0.0.1:4314](http://127.0.0.1:4314)。服务只监听本机回环地址，端口被占用时会退出。执行 `npm run build` 生成静态站点 `dist/`。先停止开发服务，再用 `npm run preview` 在相同端口预览构建结果。无需账号、数据库、API 密钥或外部美术资源。
 
 ## 第一次修复
 
@@ -144,3 +137,18 @@ playwright-cli --session=mapdoctor4314 close
 欢迎贡献。反馈算法问题时请附上尽量小的 JSON 复现地图，修改行为时请同步补充回归测试。编辑器灵感来自 [HD2D World Builder](https://github.com/Return7-T/hd2d-world-builder)。本项目独立实现文件格式、代码和美术。
 
 [MIT 许可证](LICENSE) © MapDoctor contributors
+
+## 在本机运行编辑器与求解器
+
+使用 Node.js 20.19 及以上的 20.x 版本或 22.12 及以上版本，并安装 npm。
+
+```sh
+npm ci
+npm run dev
+```
+
+打开 [127.0.0.1:4314](http://127.0.0.1:4314)。服务只监听本机回环地址，端口被占用时会退出。执行 `npm run build` 生成静态站点 `dist/`。先停止开发服务，再用 `npm run preview` 在相同端口预览构建结果。无需账号、数据库、API 密钥或外部美术资源。
+
+---
+
+[返回工具集](https://lttlin.github.io/zh/) · [图文指南](https://lttlin.github.io/zh/tools/mapdoctor/)

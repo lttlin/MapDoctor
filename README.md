@@ -1,23 +1,16 @@
 # MapDoctor
 
-**[Live demo ↗](https://lttlin.github.io/MapDoctor/)** · [Quick guide](https://lttlin.github.io/tools/mapdoctor/) · [All tools](https://lttlin.github.io/)
-
 [简体中文](README.zh-CN.md) · [MIT](LICENSE)
 
-MapDoctor is a local browser tool for testing 2D grid levels. Paint a dungeon, check whether the exit is reachable with the right keys, then replay a shortest solution or walk it yourself. The report links problems to tiles and suggests repairs. All three examples, sprites and interface icons are original.
+## Can you get the key?
+
+**[Play Sealed Vault ↗](https://lttlin.github.io/MapDoctor/)**
+
+In **Sealed Vault**, the only gold key is two tiles right and one tile down from the door that needs it. A flood fill that ignores locks will happily send you through. A player will get stuck.
+
+Open the level menu, choose **Sealed Vault** and select **Self-locked gold door** in the report. Try moving the key from `(12, 9)` to `(9, 7)`. The shortest route takes **32 steps**. Reset the level and see if you can keep the key where it was.
 
 ![MapDoctor showing a shortest route and two reachable-level warnings](docs/workspace.png)
-
-## Run locally
-
-Use Node.js 20.19+ on the 20.x line or 22.12+ and npm.
-
-```sh
-npm ci
-npm run dev
-```
-
-Open [127.0.0.1:4314](http://127.0.0.1:4314). The server binds to loopback and stops if that port is busy. Run `npm run build` to create the static site in `dist/`. Stop the dev server before `npm run preview` on the same port. No account, server database, API key or external artwork is required.
 
 ## Try a repair
 
@@ -144,3 +137,18 @@ playwright-cli --session=mapdoctor4314 close
 Contributions are welcome. Include a small JSON reproduction for solver issues and update the regression tests for behavior changes. The editor concept was inspired by [HD2D World Builder](https://github.com/Return7-T/hd2d-world-builder). MapDoctor uses its own file format, code and artwork.
 
 [MIT License](LICENSE) © MapDoctor contributors
+
+## Run the solver and editor locally
+
+Use Node.js 20.19+ on the 20.x line or 22.12+ and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [127.0.0.1:4314](http://127.0.0.1:4314). The server binds to loopback and stops if that port is busy. Run `npm run build` to create the static site in `dist/`. Stop the dev server before `npm run preview` on the same port. No account, server database, API key or external artwork is required.
+
+---
+
+[Field guide](https://lttlin.github.io/tools/mapdoctor/) · [Other projects](https://lttlin.github.io/)
