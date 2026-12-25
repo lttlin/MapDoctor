@@ -35,6 +35,20 @@ Open the level menu next to the logo. All examples can be edited, played and res
 - **Playtest** with arrow keys, WASD or touch controls. Pick up keys by stepping on them. Doors require the matching color and never consume a key. Chests are optional by default. Entering the exit ends the run. Restart to try again or press Esc to leave.
 - **Save** with Export. The browser stores one current draft and its reset point locally when storage is available. Switching levels replaces that draft. Undo with Cmd/Ctrl+Z and redo with Cmd/Ctrl+Shift+Z. Up to 100 changes, including resets and level switches, can be undone in the current session. Export before clearing browser data or moving between devices.
 
+### Step back in a playtest
+
+Use **Step back** beside the movement buttons or press **Z** once per move. You can back out of the exit after clearing a level, undo pickups and try another branch. Undoing the first pickup of a key locks its matching doors again. A blocked move, an early exit attempt or an unrelated key creates no history entry.
+
+Try **Twin Key Gallery** with **Collect every chest before exiting** enabled. Start a fresh playtest for each row.
+
+| Keys | Expected result |
+| --- | --- |
+| `D D W W W W A A` | Step 8 opens the chest at (2, 2). Press Z to return to (3, 2) with 7 steps and 0/2 chests. Press A to collect it again. |
+| `D D S S` | The gold door blocks the last move. Z takes you from step 3 to step 2 at (4, 6). |
+| `D × 9, W × 4, D × 3` | Step 16 picks up the gold key. Z returns to step 15 and restores the key to (14, 2). |
+
+The current run keeps the last **256 successful moves** in memory. Each entry stores the prior position, the key mask and whether this move opened a chest. Restarting or leaving discards the history. The map, draft, editor undo/redo and repair suggestions stay unchanged. Replay pauses when you start a test and keeps its position when you leave.
+
 ### Compare two goals
 
 Turn on **Collect every chest before exiting** below the report. In **Twin Key Gallery**, the default 56-step route becomes a 72-step route. Chests disappear on pickup during replay and return when you scrub backward. During a playtest you must collect all of them to enter the exit. Turn the option off to compare routes. The option lasts for this session and does not change the saved map.
@@ -123,6 +137,7 @@ playwright-cli --session=mapdoctor4314 open http://127.0.0.1:4314 --browser=chro
 playwright-cli --session=mapdoctor4314 run-code --filename=tests/locales.pw.js
 playwright-cli --session=mapdoctor4314 run-code --filename=tests/workflow.pw.js
 playwright-cli --session=mapdoctor4314 run-code --filename=tests/repair.pw.js
+playwright-cli --session=mapdoctor4314 run-code --filename=tests/playtest.pw.js
 playwright-cli --session=mapdoctor4314 close
 ```
 

@@ -3,7 +3,8 @@ import gallery from '../examples/gallery.json'
 import vault from '../examples/vault.json'
 import { KEYS, DOORS, FILE_LIMIT, parseLevel, serializeLevel, blankLevel, paint, stroke } from './level.js'
 import { summarize, describeIssue, describeRepair, diagnosticReport, importFailure, statusLabel } from './report.js'
-import { analyze, move, suggestRepair } from './solver.js'
+import { analyze, suggestRepair } from './solver.js'
+import { Playtest, PLAY_HISTORY_LIMIT } from './playtest.js'
 import { t, colorNames, language, languages, detectLanguage, setLanguage } from './messages.js'
 import { colors, object, terrain } from './pixels.js'
 import { icon } from './icons.js'
@@ -63,6 +64,7 @@ function translate() {
   $('auto').textContent = t('auto')
   $('localeLabel').textContent = languages[language]
   $('reset').title = t('resetHint')
+  $('step-back').title = t('stepBackHint', PLAY_HISTORY_LIMIT)
   $('exampleList').innerHTML = Object.keys(samples).map((key,i) =>
     `<button data-sample="${key}">${t(key)}<small class="${key}">${t(['warning','clean','broken'][i])}</small></button>`).join('')
   renderTools()
@@ -290,10 +292,11 @@ function replay() {
 }
 
 function playState() {
-  const won = play.cell === result.board.exit
+  $('notice').hidden = true
+  $('step-back').disabled = !play.canStepBack
   const keys = colors.map((c, i) => play.keys & (1 << i) ?
     `<span style="color:${c.a}" title="${t(colorNames[i])}">${icon('key', 17)}</span>` : '').join('')
-  $('playState').innerHTML = (won ? t('win') + ' ' : '') + play.steps + ' ' + stepLabel(play.steps) + keys
+  $('playState').innerHTML = (play.won ? t('win') + ' ' : '') + play.steps + ' ' + stepLabel(play.steps) + keys
   view.reveal(play.cell)
   draw()
 }
@@ -301,7 +304,7 @@ function start() {
   setPreview(false)
   pause()
   selected = hover = -1
-  play = { cell: result.board.start, keys: 0, chests: new Set(), steps: 0 }
+  play = new Playtest(result)
   document.body.classList.add('playing')
   $('hud').hidden = $('playControls').hidden = false
   $('replay').hidden = true
@@ -309,33 +312,33 @@ function start() {
   playState()
 }
 function walk(dir) {
-  if (!play || play.cell === result.board.exit) return
+  if (!play || play.won) return
   const [dx,dy] = directions[dir]
-  const next = move(result.board, play, dx, dy)
-  const tile = result.board.tiles[play.cell + dx + dy * result.board.width]
-  if (!next) {
-    const idx = DOORS.indexOf(tile)
-    const x = play.cell % result.board.width + dx
-    if (idx >= 0 && x >= 0 && x < result.board.width) notify(t('need', t(colorNames[idx])))
-    return
-  }
-  if (next.cell === result.board.exit && result.allChests && play.chests.size < result.chestCount) {
-    notify(t('needChests', result.chestCount - play.chests.size))
-    return
-  }
-  if (tile === 'T') play.chests.add(next.cell)
-  Object.assign(play, next)
-  play.steps++
+  if (play.walk(dx,dy)) return playState()
+
+  const { width, tiles } = result.board
+  const x = play.cell % width + dx
+  if (x < 0 || x >= width) return
+  const tile = tiles[play.cell + dx + dy * width]
+  const door = DOORS.indexOf(tile)
+  if (door >= 0) notify(t('need', t(colorNames[door])))
+  else if (tile === 'E') notify(t('needChests', play.remainingChests))
+}
+function stepBack() {
+  if (!play?.stepBack()) return
   playState()
+  if (!play.canStepBack && play.steps > 0) notify(t('stepBackLimit', PLAY_HISTORY_LIMIT))
 }
 function quit() {
   play = null
+  $('notice').hidden = true
+  $('step-back').disabled = true
   document.body.classList.remove('playing')
   $('hud').hidden = $('playControls').hidden = true
   $('replay').hidden = false
   report()
-  scrub(0)
-  view.reveal(result.board.start)
+  scrub(step)
+  if (!step) view.reveal(result.board.start)
 }
 
 // Keep the entire drag as a single undo entry, including interpolated tiles.
@@ -556,6 +559,7 @@ $('forward').onclick = () => { pause(); scrub(step + 1) }
 $('animate').onclick = replay
 $('speed').onchange = () => { if (interval) { pause(); replay() } }
 $('play').onclick = start
+$('step-back').onclick = stepBack
 $('restart').onclick = start
 $('quit').onclick = quit
 for (const el of all('[data-dir]')) el.onclick = () => walk(el.dataset.dir)
@@ -566,8 +570,14 @@ document.addEventListener('keydown', e => {
   const key = e.key.toLowerCase()
   if (play) {
     if (key === 'escape') return quit()
+    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
+    if (key === 'z' && !e.shiftKey) {
+      e.preventDefault()
+      if (!e.repeat) stepBack()
+      return
+    }
     const dir = { w:'ArrowUp', s:'ArrowDown', a:'ArrowLeft', d:'ArrowRight' }[key] || e.key
-    if (Object.hasOwn(directions, dir) && !e.metaKey && !e.ctrlKey) {
+    if (Object.hasOwn(directions, dir)) {
       e.preventDefault()
       walk(dir)
     }

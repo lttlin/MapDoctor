@@ -35,6 +35,20 @@ npm run dev
 - **试玩**　用方向键、WASD 或触屏方向键移动。踩到钥匙会自动拾取，同色门可以重复开启。宝箱默认为可选目标，首次碰到终点旗帜即结束。可以重新试玩或按 Esc 退出。
 - **保存**　浏览器可用本地存储时，会保存一份当前草稿及重置时使用的原图。切换关卡会替换这份草稿。Cmd/Ctrl+Z 撤销，Cmd/Ctrl+Shift+Z 重做。当前会话支持撤销最近 100 次操作，包括重置和切换地图。清除浏览器数据或换设备前，请导出 JSON 备份。
 
+### 试玩中退一步
+
+点击方向键旁的「退一步」或单按 **Z**，每次退回一个有效步。通关后也可以退回终点前一格，改走岔路。退回首次拾取钥匙之前，同色门会重新锁上。撞墙、碰到锁住的门、未集齐宝箱时尝试进入终点或按下无效键都不会增加历史记录。
+
+选择「双钥回廊」，勾选「收集全部宝箱后通关」。下表每行都从出生点重新试玩。
+
+| 按键顺序 | 预期结果 |
+| --- | --- |
+| `D D W W W W A A` | 第 8 步打开 (2, 2) 的宝箱。按 Z 回到 (3, 2)，步数变为 7，宝箱恢复为 0/2。再按 A 可以重新拾取。 |
+| `D D S S` | 最后一次移动被金门挡住。按 Z 从第 3 步退回第 2 步，位置为 (4, 6)。 |
+| `D × 9，W × 4，D × 3` | 第 16 步拿到金钥匙。按 Z 退回第 15 步，钥匙重新出现在 (14, 2)。 |
+
+每局只在内存中保留最近 **256 次有效移动**，每步记录此前的位置、持有的钥匙和本步是否首次开启宝箱。重新试玩或退出时清空记录。回退不会修改地图、草稿、编辑器撤销与重做记录或修复建议。开始试玩时自动回放暂停，退出后保留原来的回放进度。
+
 ### 对比普通通关和全收集
 
 在检测报告下方勾选「收集全部宝箱后通关」。双钥回廊的最短路线会从 56 步变为 72 步。回放时宝箱会在拾取后消失，回拖进度条可以看到它们恢复。试玩时必须先集齐宝箱才能进入终点。取消勾选即可对比路线。该选项只在当前页面生效，不改动地图存档。
@@ -123,6 +137,7 @@ playwright-cli --session=mapdoctor4314 open http://127.0.0.1:4314 --browser=chro
 playwright-cli --session=mapdoctor4314 run-code --filename=tests/locales.pw.js
 playwright-cli --session=mapdoctor4314 run-code --filename=tests/workflow.pw.js
 playwright-cli --session=mapdoctor4314 run-code --filename=tests/repair.pw.js
+playwright-cli --session=mapdoctor4314 run-code --filename=tests/playtest.pw.js
 playwright-cli --session=mapdoctor4314 close
 ```
 

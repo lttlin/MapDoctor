@@ -211,12 +211,15 @@ input[type=range]::-moz-range-thumb { border: 0; width: 13px; height: 13px; bord
   position: absolute; left: 50%; transform: translateX(-50%); background: #202633;
   border-radius: 10px; border: 1px solid #373e50; box-shadow: 0 10px 20px #03050b66; white-space: nowrap;
 }
-#notice { bottom: 60px; padding: 9px 15px; }
+#notice { bottom: 60px; padding: 9px 15px; max-width: calc(100% - 20px); width: max-content; white-space: normal; text-align: center; }
 #hud { top: 12px; padding: 4px 6px 4px 15px; gap: 2px; }
 #playState { margin-right: 10px; color: var(--mint); font-weight: 600; }
 #playState span { display: grid; }
 #playControls { justify-content: center; color: var(--soft); gap: 24px; }
 .dpad button { border: 1px solid #373d4b; background: var(--hover); min-height: 40px; min-width: 42px; touch-action: manipulation; }
+#step-back { margin-left: 8px; border-color: #34675e; background: var(--tint); color: var(--mint); white-space: nowrap; }
+#step-back:hover:not(:disabled) { background: #28504c; }
+#step-back kbd { display: inline; padding: 2px 4px; border: 1px solid #508278; border-radius: 4px; color: inherit; }
 .focus main, .playing main { grid-template-columns: 1fr; }
 .focus aside, .playing aside, .playing #toolbar, .playing header > :not(h1) { display: none; }
 .playing #workspace { grid-template-rows: 1fr 76px; }
@@ -353,14 +356,20 @@ textarea { resize: vertical; height: 134px; font: 13px/1.6 var(--mono); }
   #fit { width: 38px; }
   .meta { left: 9px; right: 9px; }
   #legend i:not(:first-child) { margin-left: 3px; }
-  #hud { max-width: 98%; font-size: 12px; }
+  #hud { max-width: 98%; font-size: 12px; white-space: normal; }
   #playState { gap: 3px; }
+  .dpad { gap: 5px; }
+  .dpad button { min-width: 40px; }
+  #step-back { margin-left: 3px; padding: 0 8px; gap: 5px; }
 }
 @media (max-width: 430px) {
-  .language span { display: none; }
+  .language span, #step-back svg { display: none; }
   #levels { max-width: 31vw; }
 }
 @media (max-width: 360px) {
+  #hud { padding-inline: 8px 3px; }
+  #playState { margin-right: 3px; }
+  #hud button { padding-inline: 6px; }
   header button,.language { padding: 0 4px; }
   #levels { max-width: 27vw; }
   .metrics { gap: 6px; font-size: 10px; }
