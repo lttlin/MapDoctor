@@ -140,6 +140,7 @@ function renderRepair() {
 function setPreview(enabled) {
   if (enabled === previewing || (enabled && (!repair?.best || play || drag))) return
   previewing = enabled
+  updateHistoryButtons()
   renderLayerSelection()
   $('previewBar').hidden = !enabled
   $('replay').hidden = enabled
@@ -217,8 +218,7 @@ function refresh(resetZoom = false) {
   view.setBoard(result.board, resetZoom)
   $('levelName').textContent = mapTitle()
   $('board').setAttribute('aria-label', mapTitle())
-  $('undo').disabled = !history.length
-  $('redo').disabled = !future.length
+  updateHistoryButtons()
   $('play').disabled = result.board.start < 0 || result.board.exit < 0
   report()
   scrub(0, false)
@@ -232,8 +232,12 @@ function commit(next, resetZoom = false) {
   refresh(resetZoom)
   save()
 }
+function updateHistoryButtons() {
+  $('undo').disabled = previewing || !history.length
+  $('redo').disabled = previewing || !future.length
+}
 function travel(from, to) {
-  if (!from.length || play || drag) return
+  if (!from.length || play || drag || previewing) return
   to.push(doc)
   doc = from.pop()
   refresh()
@@ -557,7 +561,8 @@ $('quit').onclick = quit
 for (const el of all('[data-dir]')) el.onclick = () => walk(el.dataset.dir)
 
 document.addEventListener('keydown', e => {
-  if ($('dialog').open || drag || e.target === $('locale')) return
+  // Leave native controls in charge of their own shortcuts and focus.
+  if ($('dialog').open || drag || ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return
   const key = e.key.toLowerCase()
   if (play) {
     if (key === 'escape') return quit()
@@ -577,7 +582,11 @@ document.addEventListener('keydown', e => {
     return
   }
   if (key === 'escape') {
-    menu(false)
+    if (!$('examples').hidden) {
+      menu(false)
+      $('levels').focus({ preventScroll: true })
+      return
+    }
     if (previewing) return $('cancel-repair').click()
     if (document.body.classList.contains('focus')) $('expand').click()
     selected = -1
@@ -586,7 +595,6 @@ document.addEventListener('keydown', e => {
     draw()
     return
   }
-  if (['INPUT','SELECT'].includes(e.target.tagName)) return
   if (key === 'f') $('expand').click()
   if (/^[1-8]$/.test(key)) choose(tools[Number(key)-1])
   if (previewing || e.target !== $('board')) return
