@@ -1,4 +1,4 @@
-import { move } from './solver.js'
+import { move, nextHint } from './solver.js'
 
 export const PLAY_HISTORY_LIMIT = 256
 
@@ -9,6 +9,7 @@ export class Playtest {
   #requiredChests
   #moves = new Array(PLAY_HISTORY_LIMIT)
   #available = 0
+  hint = null
 
   constructor({ board, allChests, chestCount }) {
     this.#board = board
@@ -23,6 +24,10 @@ export class Playtest {
   get canStepBack() { return this.#available > 0 }
   get remainingChests() { return Math.max(0, this.#requiredChests - this.chests.size) }
 
+  setHint(enabled) {
+    this.hint = enabled ? nextHint(this.#board, this, this.remainingChests > 0) : null
+  }
+
   walk(dx, dy) {
     const next = move(this.#board, this, dx, dy)
     if (!next || (next.cell === this.#board.exit && this.remainingChests)) return false
@@ -36,6 +41,7 @@ export class Playtest {
     this.cell = next.cell
     this.keys = next.keys
     this.steps++
+    if (this.hint) this.setHint(true)
     return true
   }
 
@@ -47,6 +53,7 @@ export class Playtest {
     if (previous.picked) this.chests.delete(this.cell)
     this.cell = previous.cell
     this.keys = previous.keys
+    if (this.hint) this.setHint(true)
     return true
   }
 }

@@ -178,6 +178,10 @@ export function draw({ result, layer, step, play, selected, hover, preview }) {
     glow(ctx,x,y,31,'#3affd768')
     object(ctx, 'S', x, y, UNIT + 5)
   }
+  if (play?.hint?.status === 'ready') {
+    square(play.hint.nextCell, '#52e4bd35')
+    square(play.hint.nextCell, '#75ffdc', true)
+  }
   if (!play && !preview) {
     for (const p of problems) {
       if (p.cell >= 0 && p.code !== 'island') pin(p.cell)

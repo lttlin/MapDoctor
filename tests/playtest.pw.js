@@ -12,6 +12,7 @@ async page => {
     const press = key => tab.keyboard.press(key)
     const check = (ok, message) => { if (!ok) throw Error(message) }
     const state = () => el('#playState').innerText()
+    const hint = () => el('#hint-result').textContent()
     const board = () => el('#board').evaluate(canvas => canvas.toDataURL())
     const saved = () => tab.evaluate(() => localStorage.getItem('mapdoctor.v1'))
     const sample = async name => {
@@ -31,14 +32,26 @@ async page => {
     await click('#play')
     check(await el('#step-back').isDisabled() && await state() === '0 steps', 'Empty history')
     const spawn = await board()
+    await el('#locale').press('h')
+    check(await hint() === '', 'Hint captured a language control shortcut')
+    await el('#board').press('h')
+    check(await hint() === 'Right · 72 steps left' && await el('#step-back').isDisabled(), 'Hint moved the player')
+    check(await el('.dpad .suggested').getAttribute('data-dir') === 'ArrowRight', 'Missing direction cue')
+    await press('a')
+    check(await hint() === 'Right · 73 steps left', 'Detour reused a replay step')
+    await press('z')
+    check(await hint() === 'Right · 72 steps left', 'Stale hint after step back')
+    await el('#hint').press('Enter')
+    check(await hint() === '' && await board() === spawn, 'Closing hint left the overlay visible')
     for (const key of ['z','s','x','1','Meta+z','Control+z','Control+y']) await press(key)
     check(await el('#step-back').isDisabled() && await board() === spawn, 'Invalid input or wall entered history')
     for (const key of 'ddsss') await press(key)
     check(await state() === '3 steps' && await el('#notice').isVisible(), 'Locked door')
     await press('z')
     check(await state() === '2 steps' && await el('#notice').isHidden(), 'Blocked attempt absorbed a step')
+    await click('#hint')
     await click('#restart')
-    check(await board() === spawn && await el('#step-back').isDisabled(), 'Restart retained steps')
+    check(await board() === spawn && await el('#step-back').isDisabled() && await hint() === '', 'Restart retained steps or a hint')
 
     // The built-in 72-move route crosses both doors and opens both chests.
     const route = 'dddddddddwwwwddd' + 'aaaawaasssaaaawwaa' + 'ddssssssssa' + 'dwwwddddddsss' + 'dwwwdddddssdds'
@@ -48,11 +61,14 @@ async page => {
       if ([15,16,33,34,41,42,44,45,57,58,67,68,71].includes(i)) snapshots.set(i, await board())
     }
     check(await state() === 'Cleared! 72 steps' && (await el('#legend').innerText()).includes('2 / 2'), 'Full collection')
+    check(await el('#hint').isDisabled(), 'Hint still available at exit')
     await press('ArrowLeft')
     await click('#step-back')
     check(await state() === '71 steps' && await board() === snapshots.get(71), 'Back from exit')
+    await el('#hint').tap()
+    check(await hint() === 'Down · 1 step left', 'No hint after backing out of the exit')
     await press('ArrowDown')
-    check(await state() === 'Cleared! 72 steps', 'Cannot re-enter exit')
+    check(await state() === 'Cleared! 72 steps' && await hint() === '', 'Cannot re-enter exit or clear the hint')
     for (let i = 71; i >= 0; i--) {
       await press('z')
       if (snapshots.has(i)) check(await board() === snapshots.get(i), 'Restored board differs at step ' + i)
@@ -68,6 +84,8 @@ async page => {
     check(await el('#previewBar').isVisible(), 'Play shortcut touched repair preview')
     await click('#play')
     check(await el('#step-back').isDisabled(), 'History crossed levels')
+    await press('h')
+    check(await hint() === 'No route meets this goal from here.', 'Hint used the uncommitted repair')
     await press('d')
     await press('z')
     await click('#quit')
@@ -100,13 +118,15 @@ async page => {
       await tab.setViewportSize({ width:320, height:600 })
       await el('#step-back').tap()
       check((await state()).startsWith('7 '), 'Touch undo failed or language change reset history')
+      await el('#hint').tap()
+      check((await hint()).includes('1') && await el('.suggested').getAttribute('data-dir') === 'ArrowRight', 'Touch hint in ' + language)
       await el('[data-dir=ArrowLeft]').tap()
       await el('[data-dir=ArrowRight]').tap()
       await el('[data-dir=ArrowRight]').tap()
       for (const width of [320,390,820,1366]) {
         await tab.setViewportSize({width,height:740})
         const clipped = await tab.evaluate(() =>
-          [...document.querySelectorAll('#hud,#playControls,.dpad,#step-back')].some(e =>
+          [...document.querySelectorAll('#hud,#playControls,.play-assist,#hint,#hint-result,.dpad,#step-back')].some(e =>
             e.scrollWidth > e.clientWidth+1 || e.getBoundingClientRect().right > innerWidth+1))
         check(!clipped, language + ' overflow at ' + width)
       }

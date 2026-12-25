@@ -65,6 +65,7 @@ function translate() {
   $('localeLabel').textContent = languages[language]
   $('reset').title = t('resetHint')
   $('step-back').title = t('stepBackHint', PLAY_HISTORY_LIMIT)
+  $('hint').title = t('hintTip')
   $('exampleList').innerHTML = Object.keys(samples).map((key,i) =>
     `<button data-sample="${key}">${t(key)}<small class="${key}">${t(['warning','clean','broken'][i])}</small></button>`).join('')
   renderTools()
@@ -211,6 +212,7 @@ function draw() {
   $('legend').innerHTML = html
 }
 function refresh(resetZoom = false) {
+  if (play) quit()
   setPreview(false)
   pause()
   step = 0
@@ -291,9 +293,33 @@ function replay() {
   interval = setInterval(() => scrub(step + 1), 300 / Number($('speed').value))
 }
 
+function renderHint() {
+  const hint = play?.hint
+  const output = $('hint-result')
+  if (play?.won && document.activeElement === $('hint')) $('board').focus({ preventScroll: true })
+  $('hint').disabled = !play || play.won
+  $('hint').setAttribute('aria-pressed', !!hint)
+  $('playHelp').hidden = !!hint
+  for (const button of all('[data-dir]')) {
+    button.classList.toggle('suggested', button.dataset.tip === hint?.direction)
+  }
+  if (hint?.status === 'ready') {
+    const count = t(hint.steps === 1 ? 'hintOne' : 'hintSteps', hint.steps)
+    output.innerHTML = `<strong>${icon(hint.direction)}${t(hint.direction)}</strong> · ${count}`
+  } else {
+    output.textContent = hint ? t(hint.status === 'limited' ? 'hintLimited' : 'hintBlocked') : ''
+  }
+}
+function toggleHint() {
+  if (!play || play.won) return
+  play.setHint(!play.hint)
+  renderHint()
+  draw()
+}
 function playState() {
   $('notice').hidden = true
   $('step-back').disabled = !play.canStepBack
+  renderHint()
   const keys = colors.map((c, i) => play.keys & (1 << i) ?
     `<span style="color:${c.a}" title="${t(colorNames[i])}">${icon('key', 17)}</span>` : '').join('')
   $('playState').innerHTML = (play.won ? t('win') + ' ' : '') + play.steps + ' ' + stepLabel(play.steps) + keys
@@ -331,6 +357,7 @@ function stepBack() {
 }
 function quit() {
   play = null
+  renderHint()
   $('notice').hidden = true
   $('step-back').disabled = true
   document.body.classList.remove('playing')
@@ -559,6 +586,7 @@ $('forward').onclick = () => { pause(); scrub(step + 1) }
 $('animate').onclick = replay
 $('speed').onchange = () => { if (interval) { pause(); replay() } }
 $('play').onclick = start
+$('hint').onclick = toggleHint
 $('step-back').onclick = stepBack
 $('restart').onclick = start
 $('quit').onclick = quit
@@ -571,9 +599,12 @@ document.addEventListener('keydown', e => {
   if (play) {
     if (key === 'escape') return quit()
     if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
-    if (key === 'z' && !e.shiftKey) {
+    if ((key === 'z' || key === 'h') && !e.shiftKey) {
       e.preventDefault()
-      if (!e.repeat) stepBack()
+      if (!e.repeat) {
+        if (key === 'z') stepBack()
+        else toggleHint()
+      }
       return
     }
     const dir = { w:'ArrowUp', s:'ArrowDown', a:'ArrowLeft', d:'ArrowRight' }[key] || e.key

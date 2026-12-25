@@ -107,7 +107,13 @@
         <button id="apply-repair" class="primary"><i data-icon="check"></i><span data-msg="repairApply"></span></button>
       </section>
       <section id="playControls" hidden>
-        <span data-msg="playHelp"></span>
+        <div class="play-assist">
+          <button id="hint" aria-pressed="false" aria-keyshortcuts="H" aria-controls="hint-result">
+            <i data-icon="compass"></i><span data-msg="hint"></span><kbd aria-hidden="true">H</kbd>
+          </button>
+          <span id="playHelp" data-msg="playHelp"></span>
+          <span id="hint-result" role="status" aria-atomic="true"></span>
+        </div>
         <div class="dpad">
           <button data-dir="ArrowLeft" data-tip="left"><i data-icon="left"></i></button>
           <button data-dir="ArrowUp" data-tip="up"><i data-icon="up"></i></button>

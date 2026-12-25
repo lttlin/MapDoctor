@@ -32,7 +32,7 @@ export function move(board, { cell, keys }, dx, dy) {
 function search(board, initialKeys = 0, chests = [], budget) {
   const n = board.tiles.length
   const states = n * (1 << (KEYS.length + chests.length))
-  // Repair trials share a deterministic budget. Charge for the whole table
+  // Repair trials and hints each have a budget. Charge for the whole table
   // before allocating, even if the exit is found early.
   if (budget) {
     if (states > budget.remaining) return null
@@ -170,9 +170,34 @@ function collectionRoute(board, first, path, chests, budget) {
   // Bound both Int32 arrays to 8 MiB each. A cap is not evidence of failure.
   const limit = Math.min(12, Math.floor(Math.log2(2 ** 21 / board.tiles.length)) - KEYS.length)
   if (chests.length > limit) return { path: [], chestLimit: limit }
-  const planned = search(board, 0, chests, budget)
+  // A playtest may already hold keys at the start of this route.
+  const planned = search(board, path[0].keys, chests, budget)
   if (!planned) return null
   return { path: planned.pathTo(board.exit), collectionStates: planned.explored }
+}
+
+export const HINT_STATE_LIMIT = 524288
+
+// Re-root both searches at the player. Open chests no longer need a bit in
+// the collection search, even when the player backtracks through their tiles.
+export function nextHint(board, { cell, keys, chests }, allChests) {
+  if (cell < 0 || board.exit < 0 || cell === board.exit) return null
+  const origin = { ...board, start: cell }
+  const budget = { remaining: HINT_STATE_LIMIT }
+  const ordinary = search(origin, keys, [], budget)
+  if (!ordinary) return { status: 'limited' }
+  let path = ordinary.pathTo(board.exit)
+  if (allChests) {
+    const remaining = chestCells(board).filter(i => !chests.has(i))
+    const plan = collectionRoute(origin, ordinary.first, path, remaining, budget)
+    if (!plan || plan.chestLimit) return { status: 'limited' }
+    path = plan.path
+  }
+  if (!path.length) return { status: 'blocked' }
+  const nextCell = path[1].cell
+  const dx = nextCell % board.width - cell % board.width
+  const direction = dx ? (dx > 0 ? 'right' : 'left') : (nextCell > cell ? 'down' : 'up')
+  return { status: 'ready', direction, nextCell, steps: path.length - 1 }
 }
 
 export function analyze(level, { allChests = false } = {}) {

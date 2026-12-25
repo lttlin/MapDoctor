@@ -28,6 +28,16 @@ Open the level menu next to the logo. All examples can be edited, played and res
 - **Playtest** with arrow keys, WASD or touch controls. Pick up keys by stepping on them. Doors require the matching color and never consume a key. Chests are optional by default. Entering the exit ends the run. Restart to try again or press Esc to leave.
 - **Save** with Export. The browser stores one current draft and its reset point locally when storage is available. Switching levels replaces that draft. Undo with Cmd/Ctrl+Z and redo with Cmd/Ctrl+Shift+Z. Up to 100 changes, including resets and level switches, can be undone in the current session. Export before clearing browser data or moving between devices.
 
+### Get a hint in a playtest
+
+Press **H** or tap **Hint** to see the next direction and the number of steps left on a shortest route, including that move. The map outlines the next tile and the matching arrow lights up. You still make each move. H or the same button hides the hint.
+
+Try **Twin Key Gallery** with **Collect every chest before exiting** enabled. Press H at spawn to see **Right · 72 steps left**. Walk left with A and the count rises to 73. Press Z to return to 72. With the default goal, the same start takes 56 steps.
+
+While hints are on, each move or step back recalculates from your current position, held keys and opened chests. Finishing, restarting or leaving turns hints off. You can step back from the exit and request a hint again. Hints leave the saved draft, editor history, report and replay untouched.
+
+Each hint has a separate budget of **524,288 state slots** across the direct and collection searches, counted before allocation. The collection search also has the chest limit described below. If a search hits a limit, the route is unknown. Try collecting a chest to reduce the remaining search. A confirmed blocked goal gets a separate message.
+
 ### Step back in a playtest
 
 Use **Step back** beside the movement buttons or press **Z** once per move. You can back out of the exit after clearing a level, undo pickups and try another branch. Undoing the first pickup of a key locks its matching doors again. A blocked move, an early exit attempt or an unrelated key creates no history entry.

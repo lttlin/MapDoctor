@@ -216,10 +216,17 @@ input[type=range]::-moz-range-thumb { border: 0; width: 13px; height: 13px; bord
 #playState { margin-right: 10px; color: var(--mint); font-weight: 600; }
 #playState span { display: grid; }
 #playControls { justify-content: center; color: var(--soft); gap: 24px; }
-.dpad button { border: 1px solid #373d4b; background: var(--hover); min-height: 40px; min-width: 42px; touch-action: manipulation; }
+.play-assist { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; width: 430px; }
+.play-assist > span { grid-area: 1 / 2; }
+.dpad button, #hint { border: 1px solid #373d4b; background: var(--hover); min-height: 40px; min-width: 42px; touch-action: manipulation; }
+#hint { white-space: nowrap; }
+#hint[aria-pressed=true], .dpad .suggested { border-color: var(--mint); background: var(--tint); color: var(--mint); }
+#hint-result { color: var(--amber); }
+#hint-result strong { display: inline-flex; vertical-align: middle; align-items: center; color: var(--mint); font-size: 16px; }
+#hint-result:has(strong) { color: var(--fg); }
 #step-back { margin-left: 8px; border-color: #34675e; background: var(--tint); color: var(--mint); white-space: nowrap; }
 #step-back:hover:not(:disabled) { background: #28504c; }
-#step-back kbd { display: inline; padding: 2px 4px; border: 1px solid #508278; border-radius: 4px; color: inherit; }
+#step-back kbd, #hint kbd { display: inline; padding: 2px 4px; border: 1px solid #508278; border-radius: 4px; color: inherit; }
 .focus main, .playing main { grid-template-columns: 1fr; }
 .focus aside, .playing aside, .playing #toolbar, .playing header > :not(h1) { display: none; }
 .playing #workspace { grid-template-rows: 1fr 76px; }
@@ -314,6 +321,9 @@ textarea { resize: vertical; height: 134px; font: 13px/1.6 var(--mono); }
   .focus #workspace, .playing #workspace { height: calc(100dvh - 58px); }
   .playing #workspace { grid-template-rows: 1fr auto; }
   #playControls { flex-direction: column; gap: 8px; padding: 12px 8px; font-size: 12px; }
+  .play-assist { width: min(100%, 375px); gap: 10px; }
+  #hint { gap: 5px; padding-inline: 8px; }
+  #hint-result strong { font-size: 14px; }
 }
 @media (max-width: 620px) {
   header h1 { font-size: 0; border-right: 0; padding: 0; margin: 0; gap: 0; }
