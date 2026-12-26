@@ -5,6 +5,7 @@ import { KEYS, DOORS, FILE_LIMIT, parseLevel, serializeLevel, blankLevel, paint,
 import { summarize, describeIssue, describeRepair, diagnosticReport, importFailure, statusLabel } from './report.js'
 import { analyze, suggestRepair } from './solver.js'
 import { Playtest, PLAY_HISTORY_LIMIT } from './playtest.js'
+import { RouteReplay } from './replay.js'
 import { t, colorNames, language, languages, detectLanguage, setLanguage } from './messages.js'
 import { colors, object, terrain } from './pixels.js'
 import { icon } from './icons.js'
@@ -19,7 +20,7 @@ const storageKey = 'mapdoctor.v1'
 const localeKey = 'mapdoctor.language'
 const history = [], future = []
 let doc = { level: ruins, original: ruins, sample: 'ruins' }
-let result, step = 0, layer = 'route', play = null, interval, toast, drag
+let result, timeline, layer = 'route', play = null, interval, toast, drag
 let repair = null, previewing = false
 let tool = 'pointer', color = 0, selected = -1, hover = -1
 
@@ -66,6 +67,7 @@ function translate() {
   $('reset').title = t('resetHint')
   $('step-back').title = t('stepBackHint', PLAY_HISTORY_LIMIT)
   $('hint').title = t('hintTip')
+  $('waypoint').title = t('viaTool') + ' (V)'
   $('exampleList').innerHTML = Object.keys(samples).map((key,i) =>
     `<button data-sample="${key}">${t(key)}<small class="${key}">${t(['warning','clean','broken'][i])}</small></button>`).join('')
   renderTools()
@@ -75,7 +77,8 @@ function translate() {
   $('board').setAttribute('aria-label', mapTitle())
   if (interval) tip($('animate'), t('pause'))
   report()
-  scrub(step, false)
+  renderWaypoint()
+  scrub(timeline.step, false)
   if (play) playState()
 }
 function mapTitle() {
@@ -107,16 +110,88 @@ function renderTools() {
   $('swatches').innerHTML = colors.map(({ a }, i) =>
     `<button style="--color:${a}" data-color="${i}" aria-label="${t(colorNames[i])}" title="${t(colorNames[i])}" aria-pressed="${color === i}"><span></span></button>`).join('')
 }
-function choose(name) {
-  if (play) return
-  setPreview(false)
+function setTool(name) {
   tool = name
   for (const el of all('[data-tool]')) el.setAttribute('aria-pressed', name === el.dataset.tool)
+  $('waypoint').setAttribute('aria-pressed', name === 'waypoint')
+  $('board').setAttribute('aria-describedby', name === 'waypoint' ? 'viaHelp' : 'boardHelp')
   $('board').classList.toggle('painting', name !== 'pointer')
+}
+function choose(name) {
+  if (play || drag) return
+  setPreview(false)
+  const planning = name === 'waypoint'
+  const changingPlan = planning || tool === 'waypoint'
+  setTool(name)
+  if (changingPlan) {
+    pause()
+    timeline.select(null)
+    hover = planning ? Math.max(0, result.board.start) : -1
+    if (planning) {
+      selected = -1
+      report()
+      setLayer('route')
+    }
+    renderWaypoint()
+    scrub(timeline.step, !planning)
+    if (planning) view.reveal(hover)
+  }
   $('board').focus({ preventScroll: true })
 }
 function stepLabel(count) {
   return t(count === 1 ? 'stepOne' : 'step')
+}
+function renderWaypoint() {
+  const enabled = tool === 'waypoint' && !play
+  const { waypoint, via } = timeline
+  $('waypointBar').hidden = !enabled
+  $('viaHelp').hidden = !!waypoint
+  $('viaCompare').hidden = !waypoint
+  $('viaReason').hidden = !waypoint?.reason
+  $('viaReason').textContent = waypoint?.reason ? t('via_' + waypoint.reason) : ''
+  if (!enabled || !waypoint) {
+    $('viaStatus').textContent = enabled ? t('viaHelp') : ''
+    return
+  }
+
+  const { cell, steps, delta, viaStep, reason } = waypoint
+  const original = result.path.length ? result.path.length - 1 : null
+  const position = cellLabel(cell)
+  const message = $('viaReason').textContent
+  $('viaPosition').textContent = position
+  $('viaArrival').textContent = reason ? '' : t('viaJump', viaStep)
+  tip($('viaCell'), position + ' · ' + (reason ? t('locate') : t('viaJump', viaStep)))
+  $('originalSteps').textContent = original ?? '—'
+  $('viaSteps').textContent = steps ?? '—'
+  $('viaDelta').textContent = delta === null ? '' : '+' + delta
+  $('original-route').setAttribute('aria-pressed', !via)
+  $('via-route').setAttribute('aria-pressed', via)
+  $('original-route').disabled = original === null
+  const label = n => n === null ? '—' : n + ' ' + stepLabel(n)
+  const base = t('viaOriginal') + ' ' + label(original)
+  const planned = t('viaRoute') + ' ' + label(steps) + (message ? ' · ' + message : ' (+' + delta + ')')
+  tip($('original-route'), base)
+  tip($('via-route'), planned)
+  $('viaStatus').textContent = [position, base, planned].join(' · ')
+}
+function pickWaypoint(cell) {
+  if (cell < 0) return
+  pause()
+  if (selected >= 0) {
+    selected = -1
+    report()
+  }
+  timeline.select(cell)
+  renderWaypoint()
+  scrub(0, false)
+  view.reveal(cell)
+}
+function switchRoute(via) {
+  if (!timeline.waypoint) return
+  pause()
+  timeline.showVia(via)
+  renderWaypoint()
+  scrub(timeline.step)
 }
 function renderRepair() {
   $('repair').hidden = !repair
@@ -142,6 +217,7 @@ function renderRepair() {
 // draft continue to describe the unmodified level until the explicit apply.
 function setPreview(enabled) {
   if (enabled === previewing || (enabled && (!repair?.best || play || drag))) return
+  if (enabled && tool === 'waypoint') choose('pointer')
   previewing = enabled
   updateHistoryButtons()
   renderLayerSelection()
@@ -189,8 +265,10 @@ function report() {
 }
 function draw() {
   const preview = previewing ? repair.best : null
-  view.draw({ result, layer, step, play, selected, hover, preview })
-  const { board, first, visits, path } = result
+  const { route, step, waypoint } = timeline
+  view.draw({ result, route, waypoint, layer, step, play, selected, hover, preview })
+  const { board, first } = result
+  const { visits, path, pickedAt } = route
   let html
   if (preview) {
     html = `<i class="preview-key"></i>${t('repairChange')} ${cellLabel(preview.cell)}`
@@ -205,19 +283,22 @@ function draw() {
   else if (!path.length) html = t('noPath')
   else if (layer === 'heat') html = `${t('times')}<i class="one"></i>1<i class="two"></i>2<i class="more"></i>3+`
   else if (result.allChests) {
-    const count = [...result.pickedAt.values()].filter(i => i <= step).length
+    const count = [...pickedAt.values()].filter(i => i <= step).length
     html = `<i class="line"></i>${t('T')} × ${count} / ${result.chestCount}`
   }
   else html = `<i class="line"></i>${t('pathLine')}` + (result.problems.some(p => p.code !== 'island') ? `<i class="pin">!</i>${t('risk')}` : '')
   $('legend').innerHTML = html
 }
-function refresh(resetZoom = false) {
+function refresh(resetZoom = false, keepWaypoint = false) {
   if (play) quit()
   setPreview(false)
   pause()
-  step = 0
+  const cell = keepWaypoint ? timeline.waypoint?.cell : undefined
+  if (tool === 'waypoint' && !keepWaypoint) setTool('pointer')
   selected = hover = -1
   result = analyze(doc.level, { allChests: $('all-chests').checked })
+  timeline = new RouteReplay(result)
+  if (cell !== undefined) timeline.select(cell)
   repair = suggestRepair(result)
   view.setBoard(result.board, resetZoom)
   $('levelName').textContent = mapTitle()
@@ -225,6 +306,7 @@ function refresh(resetZoom = false) {
   updateHistoryButtons()
   $('play').disabled = result.board.start < 0 || result.board.exit < 0
   report()
+  renderWaypoint()
   scrub(0, false)
 }
 function commit(next, resetZoom = false) {
@@ -263,8 +345,9 @@ function setLayer(next) {
   draw()
 }
 function scrub(value, follow = true) {
-  const length = Math.max(0, result.path.length - 1)
-  step = Math.max(0, Math.min(value, length))
+  timeline.seek(value)
+  const { step, route } = timeline
+  const length = Math.max(0, route.path.length - 1)
   $('slider').max = length
   $('slider').value = step
   $('slider').style.setProperty('--played', (length ? step * 100 / length : 0) + '%')
@@ -273,7 +356,7 @@ function scrub(value, follow = true) {
   $('forward').disabled = step >= length
   $('steps').textContent = length ? `${step} / ${length} ${stepLabel(length)}` : '—'
   if (step === length) pause()
-  if (follow && length) view.reveal(result.path[step].cell)
+  if (follow && length) view.reveal(route.path[step].cell)
   draw()
 }
 function pause() {
@@ -284,13 +367,13 @@ function pause() {
 }
 function replay() {
   if (interval) return pause()
-  if (result.path.length < 2 || play) return
+  if (timeline.route.path.length < 2 || play) return
   selected = -1
   report()
-  if (step === result.path.length - 1) scrub(0)
+  if (timeline.step === timeline.route.path.length - 1) scrub(0)
   $('animate').innerHTML = icon('pause')
   tip($('animate'), t('pause'))
-  interval = setInterval(() => scrub(step + 1), 300 / Number($('speed').value))
+  interval = setInterval(() => scrub(timeline.step + 1), 300 / Number($('speed').value))
 }
 
 function renderHint() {
@@ -331,6 +414,8 @@ function start() {
   pause()
   selected = hover = -1
   play = new Playtest(result)
+  $('board').setAttribute('aria-describedby', 'boardHelp')
+  renderWaypoint()
   document.body.classList.add('playing')
   $('hud').hidden = $('playControls').hidden = false
   $('replay').hidden = true
@@ -357,6 +442,7 @@ function stepBack() {
 }
 function quit() {
   play = null
+  setTool(tool)
   renderHint()
   $('notice').hidden = true
   $('step-back').disabled = true
@@ -364,8 +450,9 @@ function quit() {
   $('hud').hidden = $('playControls').hidden = true
   $('replay').hidden = false
   report()
-  scrub(step)
-  if (!step) view.reveal(result.board.start)
+  renderWaypoint()
+  scrub(timeline.step)
+  if (!timeline.step) view.reveal(result.board.start)
 }
 
 // Keep the entire drag as a single undo entry, including interpolated tiles.
@@ -378,6 +465,7 @@ function brush(cell) {
   for (const i of cells) drag.level = paint(drag.level, i, tile)
   if (drag.level === before) return draw()
   result = analyze(drag.level)
+  timeline = new RouteReplay(result)
   // Only publish a report or suggest another opening after the full stroke.
   $('export-report').disabled = true
   $('repair').hidden = true
@@ -390,24 +478,34 @@ function brush(cell) {
 }
 function endStroke(event) {
   if (!drag || drag.id !== event.pointerId) return
-  const { level } = drag
+  const { level, pick } = drag
   drag = null
   $('export-report').disabled = false
+  if (pick && tool === 'waypoint' && event.type === 'pointerup' && view.cellAt(event) === pick.cell) {
+    pickWaypoint(pick.cell)
+    return
+  }
   if (level !== doc.level) commit({ ...doc, level })
   else draw()
 }
 $('board').onpointerdown = event => {
   if (play || drag || ![0,2].includes(event.button)) return
   pause()
-  if (step) scrub(0, false)
+  const planning = tool === 'waypoint'
+  if (planning && event.button === 2) return choose('pointer')
+  if (timeline.step && !planning) scrub(0, false)
   $('board').setPointerCapture(event.pointerId)
-  const tile = previewing ? 'pointer' : event.button === 2 ? '.' : paintTile(tool)
+  const tile = previewing || planning ? 'pointer' : event.button === 2 ? '.' : paintTile(tool)
   hover = view.cellAt(event)
   if (selected >= 0) {
     selected = -1
     report()
   }
   drag = { tile, id: event.pointerId, level: doc.level, cell: -1, x: event.clientX, y: event.clientY }
+  if (planning) {
+    $('board').focus({ preventScroll: true })
+    drag.pick = { cell: hover, x: drag.x, y: drag.y }
+  }
   if (tile !== 'pointer') brush(hover)
   else draw()
 }
@@ -415,6 +513,8 @@ $('board').onpointermove = event => {
   if (play || (drag && drag.id !== event.pointerId)) return
   const cell = view.cellAt(event)
   if (drag?.tile === 'pointer') {
+    if (drag.pick && Math.hypot(drag.pick.x - event.clientX, drag.pick.y - event.clientY) < 5) return
+    drag.pick = null
     $('scroll').scrollBy(drag.x-event.clientX, drag.y-event.clientY)
     drag.x = event.clientX
     drag.y = event.clientY
@@ -501,9 +601,9 @@ function downloadJson(filename, data) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 $('export').onclick = () => downloadJson('mapdoctor.json', serializeLevel({ ...doc.level, name: mapTitle() }))
-$('export-report').onclick = () => downloadJson('mapdoctor.report.json', JSON.stringify(diagnosticReport(result, repair), null, 2) + '\n')
+$('export-report').onclick = () => downloadJson('mapdoctor.report.json', JSON.stringify(diagnosticReport(result, repair, timeline.waypoint), null, 2) + '\n')
 $('help').onclick = () => modal('help',
-  ['editGuide','ruleGuide','repairGuide','fileGuide'].map(key => `<p>${t(key)}</p>`).join('') + '<code>MapDoctor v0.1.0 · MIT</code>')
+  ['editGuide','ruleGuide','viaGuide','repairGuide','fileGuide'].map(key => `<p>${t(key)}</p>`).join('') + '<code>MapDoctor v0.1.0 · MIT</code>')
 $('close').onclick = () => $('dialog').close()
 $('levels').onclick = () => menu($('examples').hidden)
 document.addEventListener('click', event => { if (!event.target.closest('.choice')) menu(false) })
@@ -569,7 +669,25 @@ $('issues').onclick = event => {
   for (const el of all('[data-issue]')) el.setAttribute('aria-pressed', Number(el.dataset.issue) === selected)
 }
 $('reset').onclick = () => commit({ ...doc, level: doc.original }, true)
-$('all-chests').onchange = () => refresh()
+$('all-chests').onchange = () => refresh(false, true)
+$('waypoint').onclick = () => choose(tool === 'waypoint' ? 'pointer' : 'waypoint')
+$('clear-waypoint').onclick = () => {
+  choose('pointer')
+  $('waypoint').focus({ preventScroll: true })
+}
+$('original-route').onclick = () => switchRoute(false)
+$('via-route').onclick = () => switchRoute(true)
+$('viaCell').onclick = () => {
+  if (!timeline.waypoint) return
+  const { cell, viaStep } = timeline.waypoint
+  pause()
+  if (viaStep !== null) {
+    timeline.showVia(true)
+    renderWaypoint()
+    scrub(viaStep)
+  }
+  view.reveal(cell)
+}
 $('undo').onclick = () => travel(history, future)
 $('redo').onclick = () => travel(future, history)
 $('grid').onclick = () => { view.toggleGrid(); draw() }
@@ -581,8 +699,8 @@ $('out').onclick = () => view.changeZoom(-0.25)
 $('fit').onclick = () => view.setZoom(1)
 for (const el of all('[data-layer]')) el.onclick = () => setLayer(el.dataset.layer)
 $('slider').oninput = () => { pause(); scrub(Number($('slider').value)) }
-$('back').onclick = () => { pause(); scrub(step - 1) }
-$('forward').onclick = () => { pause(); scrub(step + 1) }
+$('back').onclick = () => { pause(); scrub(timeline.step - 1) }
+$('forward').onclick = () => { pause(); scrub(timeline.step + 1) }
 $('animate').onclick = replay
 $('speed').onchange = () => { if (interval) { pause(); replay() } }
 $('play').onclick = start
@@ -629,11 +747,17 @@ document.addEventListener('keydown', e => {
       return
     }
     if (previewing) return $('cancel-repair').click()
+    if (tool === 'waypoint') return $('clear-waypoint').click()
     if (document.body.classList.contains('focus')) $('expand').click()
     selected = -1
     report()
     choose('pointer')
     draw()
+    return
+  }
+  if (key === 'v' && !e.altKey && !e.shiftKey && !e.isComposing) {
+    e.preventDefault()
+    if (!e.repeat) $('waypoint').click()
     return
   }
   if (key === 'f') $('expand').click()
@@ -643,10 +767,15 @@ document.addEventListener('keydown', e => {
     e.preventDefault()
     const [dx,dy] = directions[e.key], w = result.board.width
     const clamp = (v, max) => Math.max(0, Math.min(max-1, v))
+    if (tool === 'waypoint' && hover < 0) hover = timeline.waypoint?.cell ?? Math.max(0, result.board.start)
     if (hover < 0) hover = Math.max(0, result.board.start)
     else hover = clamp(hover % w + dx,w) + clamp(Math.floor(hover / w) + dy,doc.level.rows.length)*w
     view.reveal(hover)
     draw()
+    if (tool === 'waypoint') $('viaStatus').textContent = $('legend').textContent
+  } else if (key === 'enter' && tool === 'waypoint') {
+    e.preventDefault()
+    if (!e.repeat) pickWaypoint(hover >= 0 ? hover : timeline.waypoint?.cell ?? Math.max(0, result.board.start))
   } else if (key === 'enter' && tool !== 'pointer' && hover >= 0) {
     const cell = hover
     commit({ ...doc, level: paint(doc.level, cell, paintTile(tool)) })

@@ -119,8 +119,9 @@ function pin(i) {
   ctx.restore()
 }
 
-export function draw({ result, layer, step, play, selected, hover, preview }) {
-  const { first, visits, path, problems } = result
+export function draw({ result, route, waypoint, layer, step, play, selected, hover, preview }) {
+  const { first, problems } = result
+  const { visits, path, pickedAt } = route
   const { tiles, start } = board
   const current = play || path[step] || { cell: start, keys: 0 }
   const issue = !preview && problems[selected]
@@ -160,7 +161,7 @@ export function draw({ result, layer, step, play, selected, hover, preview }) {
     const [x,y] = point(i)
     const key = KEYS.indexOf(tile), door = DOORS.indexOf(tile)
     if (key >= 0 && (current.keys & (1 << key))) continue
-    if (tile === 'T' && (play ? play.chests.has(i) : result.pickedAt?.get(i) <= step)) continue
+    if (tile === 'T' && (play ? play.chests.has(i) : pickedAt?.get(i) <= step)) continue
     if (key >= 0) glow(ctx,x,y,29, colors[key].a + '68')
     if (tile === 'E') glow(ctx,x,y,32, '#36f7af50')
     object(ctx, tile, x, y, UNIT, door >= 0 && (current.keys & (1 << door)))
@@ -190,6 +191,20 @@ export function draw({ result, layer, step, play, selected, hover, preview }) {
     if (hover >= 0) {
       square(hover, '#e2f6ff22')
       square(hover, '#ecf6ff', true)
+    }
+    if (waypoint) {
+      const { cell, reason, viaStep } = waypoint
+      const color = reason ? '#ff977f' : route === waypoint && step >= viaStep ? '#52e4bd' : '#ffc064'
+      square(cell, color, true)
+      const [x,y] = point(cell)
+      ctx.save()
+      ctx.translate(x-10,y-10)
+      ctx.rotate(Math.PI / 4)
+      ctx.fillStyle = color
+      ctx.fillRect(-5,-5,10,10)
+      ctx.strokeStyle = '#10131b'
+      ctx.strokeRect(-5,-5,10,10)
+      ctx.restore()
     }
   }
 }

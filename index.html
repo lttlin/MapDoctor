@@ -52,6 +52,9 @@
           <button data-layer="reach" aria-pressed="false"><i data-icon="layers"></i><span data-msg="reach"></span></button>
           <button data-layer="heat" aria-pressed="false"><i data-icon="heat"></i><span data-msg="heat"></span></button>
         </div>
+        <button id="waypoint" aria-pressed="false" aria-keyshortcuts="V" aria-controls="waypointBar" data-tip="viaTool">
+          <i data-icon="waypoint"></i><span data-msg="viaTool"></span>
+        </button>
         <div class="grow"></div>
         <button id="undo" data-tip="undo"><i data-icon="undo"></i></button>
         <button id="redo" data-tip="redo"><i data-icon="redo"></i></button>
@@ -85,6 +88,17 @@
           </div>
         </div>
       </div>
+      <section id="waypointBar" hidden>
+        <span id="viaHelp" data-msg="viaHelp"></span>
+        <div id="viaCompare" hidden>
+          <button id="viaCell"><i data-icon="waypoint"></i><span id="viaPosition"></span><span id="viaArrival"></span></button>
+          <button id="original-route" aria-pressed="false"><span data-msg="viaOriginal"></span><b id="originalSteps"></b></button>
+          <button id="via-route" aria-pressed="false"><span data-msg="viaRoute"></span><b id="viaSteps"></b><span id="viaDelta"></span></button>
+        </div>
+        <button id="clear-waypoint" data-tip="viaClear"><i data-icon="close"></i></button>
+        <span id="viaReason" hidden></span>
+      </section>
+      <div id="viaStatus" class="sr" role="status" aria-atomic="true"></div>
       <section id="replay">
         <button id="back" data-tip="back"><i data-icon="prev"></i></button>
         <button id="animate" class="primary" data-tip="animate"><i data-icon="play"></i></button>

@@ -59,7 +59,23 @@ export function describeRepair(repair, width) {
   }
 }
 
-export function diagnosticReport(result, repair = suggestRepair(result)) {
+function routeEntries({ path, pickedAt }, width) {
+  return path.map(({ cell, keys }, i) => ({
+    ...point(cell, width),
+    keys: [...KEYS].filter((_, i) => keys & (1 << i)),
+    ...(pickedAt?.get(cell) === i && { chest: true }),
+  }))
+}
+
+function describeWaypoint(plan, width) {
+  const { cell, status, reason, steps, delta, viaStep } = plan
+  return {
+    position: point(cell, width), status, ...(reason && { reason }),
+    steps, delta, viaStep, route: routeEntries(plan, width),
+  }
+}
+
+export function diagnosticReport(result, repair = suggestRepair(result), waypoint) {
   const { status, ...metrics } = summarize(result)
   return {
     schema: 'MapDoctor/1', language,
@@ -69,11 +85,8 @@ export function diagnosticReport(result, repair = suggestRepair(result)) {
       chestLimit: result.chestLimit, collectionStates: result.collectionStates ?? 0 }),
     ...(repair && { repair: describeRepair(repair, metrics.width) }),
     issues: result.problems.map(problem => describeIssue(problem, metrics.width, result.allChests)),
-    route: result.path.map(({ cell, keys }, i) => ({
-      ...point(cell, metrics.width),
-      keys: [...KEYS].filter((_, i) => keys & (1 << i)),
-      ...(result.pickedAt?.get(cell) === i && { chest: true }),
-    })),
+    route: routeEntries(result, metrics.width),
+    ...(waypoint && { waypoint: describeWaypoint(waypoint, metrics.width) }),
   }
 }
 

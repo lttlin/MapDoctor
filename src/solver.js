@@ -29,27 +29,27 @@ export function move(board, { cell, keys }, dx, dy) {
   return { cell: next, keys: key < 0 ? keys : keys | (1 << key) }
 }
 
-function search(board, initialKeys = 0, chests = [], budget) {
+function search(board, initialKeys = 0, targets = [], budget) {
   const n = board.tiles.length
-  const states = n * (1 << (KEYS.length + chests.length))
+  const states = n * (1 << (KEYS.length + targets.length))
   // Repair trials and hints each have a budget. Charge for the whole table
   // before allocating, even if the exit is found early.
   if (budget) {
     if (states > budget.remaining) return null
     budget.remaining -= states
   }
-  // The low bits are permanent keys. Optional higher bits track individual
-  // chests so revisiting a junction with different loot is a distinct state.
+  // The low bits are permanent keys. Higher bits mark required visits
+  // (chests and/or a waypoint) in the same state, in any order.
   const keyMask = (1 << KEYS.length) - 1
-  const required = (1 << chests.length) - 1
-  const loot = new Uint16Array(n)
-  chests.forEach((cell, i) => { loot[cell] = 1 << (KEYS.length + i) })
+  const required = (1 << targets.length) - 1
+  const marks = new Uint16Array(n)
+  targets.forEach((cell, i) => { marks[cell] = 1 << (KEYS.length + i) })
   const parent = new Int32Array(states).fill(-2)
   const queue = new Int32Array(states)
   const first = new Int32Array(n).fill(-1)
   let head = 0, tail = 0
   function enqueue({ cell, keys }, prev) {
-    keys |= loot[cell]
+    keys |= marks[cell]
     if (cell === board.exit && (keys >> KEYS.length) !== required) return
     const id = keys * n + cell
     if (parent[id] !== -2) return
@@ -161,14 +161,18 @@ function chestCells(board) {
   return chests
 }
 
+// Bound both Int32 arrays to 8 MiB each and keep the visit bits in Uint16.
+function targetLimit(board) {
+  return Math.min(12, Math.floor(Math.log2(2 ** 21 / board.tiles.length)) - KEYS.length)
+}
+
 // Both real and hypothetical maps use this same objective, including the
 // shortcut for an ordinary shortest route that already visits every chest.
 function collectionRoute(board, first, path, chests, budget) {
   if (!path.length || chests.some(cell => first[cell] < 0)) return { path: [] }
   const visited = new Set(path.map(state => state.cell))
   if (chests.every(cell => visited.has(cell))) return { path }
-  // Bound both Int32 arrays to 8 MiB each. A cap is not evidence of failure.
-  const limit = Math.min(12, Math.floor(Math.log2(2 ** 21 / board.tiles.length)) - KEYS.length)
+  const limit = targetLimit(board)
   if (chests.length > limit) return { path: [], chestLimit: limit }
   // A playtest may already hold keys at the start of this route.
   const planned = search(board, path[0].keys, chests, budget)
@@ -210,13 +214,60 @@ export function analyze(level, { allChests = false } = {}) {
   result.exitSteps = path.length ? path.length - 1 : null
   if (!path.length) return result
   Object.assign(result, collectionRoute(board, first, path, chests))
-  result.visits.fill(0)
-  result.pickedAt = new Map()
-  for (const [step, { cell }] of result.path.entries()) {
-    result.visits[cell]++
-    if (board.tiles[cell] === 'T' && !result.pickedAt.has(cell)) result.pickedAt.set(cell, step)
-  }
+  Object.assign(result, routeMetrics(board, result.path, true))
   return result
+}
+
+function routeMetrics(board, path, allChests) {
+  const visits = new Uint16Array(board.tiles.length)
+  const pickedAt = allChests ? new Map() : undefined
+  for (const [step, { cell }] of path.entries()) {
+    visits[cell]++
+    if (pickedAt && board.tiles[cell] === 'T' && !pickedAt.has(cell)) pickedAt.set(cell, step)
+  }
+  return { visits, pickedAt }
+}
+
+function waypointBlock(board, cell) {
+  // Classify the barrier using two bounded counterfactuals. These paths
+  // never become playable routes, even if the relaxed search succeeds.
+  const unlocked = (1 << KEYS.length) - 1
+  if (search(board, unlocked).first[cell] >= 0) return 'locked'
+  if (search({ ...board, exit: -1 }, unlocked).first[cell] >= 0) return 'pastExit'
+  return 'disconnected'
+}
+
+export function planVia(result, cell) {
+  const { board, first, path, allChests, chestLimit } = result
+  if (!Number.isInteger(cell) || cell < 0 || cell >= board.tiles.length) return null
+  function unavailable(reason, status = 'unsolvable') {
+    return { cell, status, reason, steps: null, delta: null, viaStep: null,
+      path: [], ...routeMetrics(board, [], allChests) }
+  }
+  if (board.start < 0) return unavailable('noStart', 'incomplete')
+  if (board.exit < 0) return unavailable('noExit', 'incomplete')
+  if (board.tiles[cell] === '#') return unavailable('wall')
+  if (first[cell] < 0) return unavailable(waypointBlock(board, cell))
+  if (first[board.exit] < 0) return unavailable('blockedExit')
+  if (chestLimit) return unavailable('limit', 'limited')
+  if (!path.length) return unavailable('chest')
+
+  // A shortest route that already visits this tile is also optimal with
+  // the extra constraint. This covers spawn, exit and required chests.
+  let route = path
+  if (!path.some(state => state.cell === cell)) {
+    const targets = allChests ? chestCells(board) : []
+    targets.push(cell)
+    if (targets.length > targetLimit(board)) return unavailable('limit', 'limited')
+    // A route exists: moves are reversible before the exit, so we can
+    // always return from this reachable tile and follow the base route.
+    route = search(board, 0, targets).pathTo(board.exit)
+  }
+  return {
+    cell, status: 'solvable', steps: route.length - 1, delta: route.length - path.length,
+    viaStep: route.findIndex(state => state.cell === cell),
+    path: route, ...routeMetrics(board, route, allChests),
+  }
 }
 
 export const REPAIR_LIMITS = Object.freeze({ walls: 64, states: 524288 })

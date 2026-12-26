@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parseLevel, paint } from '../src/level.js'
-import { analyze, move } from '../src/solver.js'
+import { analyze, move, planVia } from '../src/solver.js'
 
 const example = name => parseLevel(readFileSync(new URL('../examples/' + name + '.json', import.meta.url), 'utf8'))
 const run = (...rows) => analyze(parseLevel(JSON.stringify({ name: 'test', rows })))
@@ -152,24 +152,25 @@ test('large collection searches report a limit without claiming the map is impos
 })
 
 // Independent, deliberately simple frontier enumeration using string inventories.
-function reference(rows, allChests = false) {
+function reference(rows, allChests = false, via = null) {
   const reachable = new Set(), states = new Set()
   const needed = rows.join('').split('T').length - 1
-  let queue = [[0,0,'',[]]], steps = 0, goal = Infinity
+  let queue = [[0,0,'',[],via === null]], steps = 0, goal = Infinity
   while (queue.length) {
     const next = []
-    for (const [x,y,inventory,found] of queue) {
+    for (const [x,y,inventory,found,passed] of queue) {
       const tile = rows[y]?.[x]
       if (!tile || tile === '#' || ('ABC'.includes(tile) && !inventory.includes(tile.toLowerCase()))) continue
       const bag = [...new Set(inventory + ('abc'.includes(tile) ? tile : ''))].sort().join('')
       const loot = allChests && tile === 'T' ? [...new Set([...found, x + y*rows[0].length])].sort() : found
-      const key = [x,y,bag,...loot].join(',')
+      const seen = passed || x + y*rows[0].length === via
+      const key = [x,y,bag,seen,...loot].join(',')
       if (states.has(key)) continue
       states.add(key)
       reachable.add(x+y*rows[0].length)
       if (tile === 'E') {
-        if (!allChests || loot.length === needed) goal = Math.min(goal, steps)
-      } else next.push([x-1,y,bag,loot],[x+1,y,bag,loot],[x,y-1,bag,loot],[x,y+1,bag,loot])
+        if (seen && (!allChests || loot.length === needed)) goal = Math.min(goal, steps)
+      } else next.push([x-1,y,bag,loot,seen],[x+1,y,bag,loot,seen],[x,y-1,bag,loot,seen],[x,y+1,bag,loot,seen])
     }
     queue = next
     steps++
@@ -198,6 +199,17 @@ test('300 deterministic maps match an independent inventory search cell by cell'
     if (full.path.length) {
       verifyReplay(full)
       assert.equal(full.pickedAt.size, full.chestCount)
+    }
+    const cell = i % 20
+    for (const base of [result, full]) {
+      const plan = planVia(base, cell)
+      const { goal } = reference(rows, !!base.allChests, cell)
+      assert.equal(plan.path.length - 1, goal, tiles + ' via ' + cell)
+      if (goal < 0) continue
+      verifyReplay({ ...plan, board: base.board })
+      assert.equal(plan.path[plan.viaStep].cell, cell)
+      assert.ok(plan.delta >= 0)
+      if (base.allChests) assert.equal(plan.pickedAt.size, base.chestCount)
     }
   }
 })

@@ -12,6 +12,13 @@ Open the level menu, choose **Sealed Vault** and select **Self-locked gold door*
 
 ![MapDoctor showing a shortest route and two reachable-level warnings](docs/workspace.png)
 
+<details>
+<summary>View the worked example</summary>
+
+![Twin Key Gallery with a 66-step path through (2, 2) and the 56-step direct route](docs/practice.png)
+
+</details>
+
 ## Try a repair
 
 Open the level menu next to the logo. All examples can be edited, played and reset.
@@ -27,6 +34,16 @@ Open the level menu next to the logo. All examples can be edited, played and res
 - **Replay** with play/pause, step buttons, the timeline and 0.5×–4× speed. Reachability shades reachable cells green and inaccessible ones red. Heatmap counts visits along the selected shortest solution, including the start and exit. The highest color groups three or more visits.
 - **Playtest** with arrow keys, WASD or touch controls. Pick up keys by stepping on them. Doors require the matching color and never consume a key. Chests are optional by default. Entering the exit ends the run. Restart to try again or press Esc to leave.
 - **Save** with Export. The browser stores one current draft and its reset point locally when storage is available. Switching levels replaces that draft. Undo with Cmd/Ctrl+Z and redo with Cmd/Ctrl+Shift+Z. Up to 100 changes, including resets and level switches, can be undone in the current session. Export before clearing browser data or moving between devices.
+
+### Compare routes through one tile
+
+Select **Via tile** (the pin next to the map layers) or press **V**. Tap a tile, or move the cursor from spawn with the arrow keys and press Enter. Choose another tile to replace the waypoint. Drag to pan without picking a new tile.
+
+In **Twin Key Gallery**, select the chest at **(2, 2)**. The original route takes **56 steps**. Going via the chest takes **66 (+10)**. Select the coordinates to jump to the first visit at step **34**. Switch between **Original** and **Via** to replay each route from its own saved step. The heatmap follows the displayed route. Enable full collection to recalculate both routes through the same level. Both now take **72** steps because the chest is already required.
+
+Try **(19, 2)** in **Mosslight Ruins** to see an isolated tile. The comparison explains the barrier and leaves the 40-step original available. Esc or the close button clears the waypoint and restores the original timeline. Changing tools, editing or loading a map also clears it. Playtests and hints keep the regular exit or full-collection goal.
+
+The search tracks position, keys, the waypoint visit and each required chest together. A tile already on the shortest route needs no extra search. Otherwise the waypoint uses one of the 6–12 visit bits available on this map, within the same 2,097,152-state limit. Hitting the limit leaves feasibility unknown.
 
 ### Get a hint in a playtest
 
@@ -99,6 +116,8 @@ Use a name of 1–48 characters and 1–64 equal-length rows, each 1–64 cells 
 
 Use **JSON** beside Test report to download `mapdoctor.report.json`. Keep the separate **Export** file for editing. The report includes the verdict, metrics, issue codes, suggested repairs and one shortest route. Coordinates start at (0, 0) in the upper left. The spawn is step zero. Each route entry lists the `keys` held after arrival. Unknown measurements are `null` when the spawn is missing. Reports omit names, file paths and map rows, but the coordinates still reveal part of the layout.
 
+With a tile selected, browser reports add a `waypoint` object containing `position`, `status`, `steps`, `delta`, `viaStep` (first visit, counting from zero) and `route`. An unavailable route has a `reason` code, null counts and an empty route. The top-level verdict, metrics and route describe the original goal even during the detour replay. Level JSON and CLI output do not store waypoints.
+
 For a blocked goal, the optional `repair` object records `candidates`, `tested` (ordinary checks run), `reservedStates` and `limited`. Its `status` is `verified`, `not-found` or `limited`. A verified suggestion adds `position`, `from` (`#`), `to` (`.`) and `steps`. It can coexist with `limited: true` when other candidates remain unchecked. The original verdict, route and CLI exit code remain unchanged. Solved, incomplete and planner-limited maps skip repair search.
 
 The command line uses Node.js alone, with no dependency installation required.
@@ -109,7 +128,7 @@ node scripts/check.js --all-chests examples/gallery.json
 node scripts/check.js --strict examples/*.json
 ~~~
 
-With `--all-chests`, `metrics.steps` is the length of the shortest full route. `exitSteps` preserves the ordinary distance and `objective` is `all-chests`. A first pickup is marked `chest: true` in the route. Inaccessible chests become errors. The browser and CLI export the same fields. If planning exceeds the state budget, the status is `limited`, `chestLimit` gives the supported count for that board and the CLI returns 2.
+With `--all-chests`, `metrics.steps` is the length of the shortest full route. `exitSteps` preserves the ordinary distance and `objective` is `all-chests`. A first pickup is marked `chest: true` in the route. Inaccessible chests become errors. The browser and CLI share these collection fields. If planning exceeds the state budget, the status is `limited`, `chestLimit` gives the supported count for that board and the CLI returns 2.
 
 One JSON object is printed per line in input order. English is the default. Use `--lang` with any of the six UI language codes. Issue codes and coordinates stay stable. Exit 0 means all levels are solvable. Exit 1 indicates an incomplete or unsolvable level. With `--strict`, any reported issue also returns 1, including an isolated chest. Exit 2 takes precedence for invalid arguments or unreadable or invalid input. The third example intentionally returns 1 because the sample set includes broken levels.
 
